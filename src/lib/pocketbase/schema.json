@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T17:53:07.859Z",
+  "generatedAt": "2026-12-15T17:54:57.729Z",
   "collections": [
     {
       "name": "users",
@@ -7,9 +7,9 @@
       "apiRules": {
         "list": "id = @request.auth.id",
         "view": "id = @request.auth.id",
-        "create": "",
-        "update": "id = @request.auth.id",
-        "delete": "id = @request.auth.id"
+        "create": "@request.body.role = \"autor\"",
+        "update": "id = @request.auth.id && @request.body.role:changed = false",
+        "delete": null
       },
       "fields": [
         {
@@ -29,20 +29,2151 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        },
+        {
+          "name": "role",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "autor",
+            "editor",
+            "admin"
+          ]
+        },
+        {
+          "name": "telefone",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "aceite_termos_versao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "aceite_termos_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ativo",
+          "type": "bool",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": [
         "CREATE UNIQUE INDEX `idx_tokenKey__pb_users_auth_` ON `users` (`tokenKey`)",
         "CREATE UNIQUE INDEX `idx_email__pb_users_auth_` ON `users` (`email`) WHERE `email` != ''"
       ]
+    },
+    {
+      "name": "config",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.role = 'admin'",
+        "update": "@request.auth.role = 'admin'",
+        "delete": "@request.auth.role = 'admin'"
+      },
+      "fields": [
+        {
+          "name": "chave",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "valor",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "descricao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_config_chave ON config (chave)"
+      ]
+    },
+    {
+      "name": "auditoria",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && (@request.auth.role = 'admin' || usuario = @request.auth.id)",
+        "view": "@request.auth.id != '' && (@request.auth.role = 'admin' || usuario = @request.auth.id)",
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "usuario",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "acao",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "resultado",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "ok",
+            "erro"
+          ]
+        },
+        {
+          "name": "detalhe",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        },
+        {
+          "name": "entidade",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "entidade_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "antes",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "depois",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ip",
+          "type": "text",
+          "required": false,
+          "system": false
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_auditoria_usuario_created ON auditoria (usuario, created DESC)",
+        "CREATE INDEX idx_auditoria_acao ON auditoria (acao)"
+      ]
+    },
+    {
+      "name": "notificacoes",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && destinatario = @request.auth.id",
+        "view": "@request.auth.id != '' && destinatario = @request.auth.id",
+        "create": null,
+        "update": "@request.auth.id != '' && destinatario = @request.auth.id",
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "destinatario",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "titulo",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "conteudo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "lida",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_notificacoes_destinatario_created ON notificacoes (destinatario, created DESC)"
+      ]
+    },
+    {
+      "name": "autores",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && (usuario = @request.auth.id || @request.auth.role = 'admin' || @request.auth.role = 'editor')",
+        "view": "@request.auth.id != '' && (usuario = @request.auth.id || @request.auth.role = 'admin' || @request.auth.role = 'editor')",
+        "create": "@request.auth.id != '' && usuario = @request.auth.id && @request.auth.role != 'admin'",
+        "update": "@request.auth.id != '' && (usuario = @request.auth.id || @request.auth.role = 'admin')",
+        "delete": "@request.auth.role = 'admin'"
+      },
+      "fields": [
+        {
+          "name": "usuario",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "nome_completo",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "nome_social",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "telefone",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "cidade",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_autores_usuario ON autores (usuario)"
+      ]
+    },
+    {
+      "name": "obras",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && (autor_id = @request.auth.id || autor.usuario = @request.auth.id || @request.auth.role = 'admin' || @request.auth.role = 'editor')",
+        "view": "@request.auth.id != '' && (autor_id = @request.auth.id || autor.usuario = @request.auth.id || @request.auth.role = 'admin' || @request.auth.role = 'editor')",
+        "create": "@request.auth.id != '' && @request.auth.verified = true && (@request.auth.id != '')",
+        "update": "@request.auth.role = 'admin' || @request.auth.role = 'editor'",
+        "delete": "@request.auth.id != '' && (autor_id = @request.auth.id || autor.usuario = @request.auth.id || @request.auth.role = 'admin')"
+      },
+      "fields": [
+        {
+          "name": "autor",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "autores"
+        },
+        {
+          "name": "titulo",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "subtitulo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "genero",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "sinopse",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "palavras",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "estado",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "rascunho",
+            "questionario",
+            "raio_x",
+            "parecer",
+            "preparacao",
+            "projeto_grafico",
+            "producao",
+            "posicionamento",
+            "concluida"
+          ]
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        },
+        {
+          "name": "autor_id",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "exclusao_logica",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "objetivo",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "publicar_vender",
+            "familia_amigos",
+            "submeter_editora"
+          ]
+        },
+        {
+          "name": "formato",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "impresso_ebook",
+            "so_impresso",
+            "so_ebook"
+          ]
+        },
+        {
+          "name": "preferencia_atendimento",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "humano_ia",
+            "so_humano"
+          ]
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "rascunho",
+            "em_andamento",
+            "concluida",
+            "arquivada"
+          ]
+        },
+        {
+          "name": "etapas_contratadas",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "prazos_etapas",
+          "type": "json",
+          "required": false,
+          "system": false
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_obras_autor_created ON obras (autor, created DESC)"
+      ]
+    },
+    {
+      "name": "jobs",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && obra.autor = @request.auth.id",
+        "view": "@request.auth.id != '' && obra.autor = @request.auth.id",
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "obra",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "obras"
+        },
+        {
+          "name": "tipo",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "teste",
+            "raio_x",
+            "parecer",
+            "preparacao",
+            "projeto_grafico",
+            "producao",
+            "posicionamento"
+          ]
+        },
+        {
+          "name": "estado",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "pendente",
+            "executando",
+            "concluido",
+            "erro"
+          ]
+        },
+        {
+          "name": "tentativas",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "erro",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "iniciado_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "finalizado_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        },
+        {
+          "name": "arquivo",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "arquivos"
+        },
+        {
+          "name": "etapa_indice",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "executando_desde",
+          "type": "date",
+          "required": false,
+          "system": false
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_jobs_obra_estado ON jobs (obra, estado)",
+        "CREATE INDEX idx_jobs_estado_tentativas ON jobs (estado, tentativas)"
+      ]
+    },
+    {
+      "name": "arquivos",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && (obra.autor_id = @request.auth.id || obra.autor.usuario = @request.auth.id || @request.auth.role = 'admin' || @request.auth.role = 'editor')",
+        "view": "@request.auth.id != '' && (obra.autor_id = @request.auth.id || obra.autor.usuario = @request.auth.id || @request.auth.role = 'admin' || @request.auth.role = 'editor')",
+        "create": "@request.auth.id != '' && @request.auth.verified = true && (@request.auth.id != '' && (obra.autor_id = @request.auth.id || obra.autor.usuario = @request.auth.id || @request.auth.role = 'admin' || @request.auth.role = 'editor'))",
+        "update": "@request.auth.id != '' && (obra.autor_id = @request.auth.id || obra.autor.usuario = @request.auth.id || @request.auth.role = 'admin')",
+        "delete": "@request.auth.id != '' && (obra.autor_id = @request.auth.id || obra.autor.usuario = @request.auth.id || @request.auth.role = 'admin')"
+      },
+      "fields": [
+        {
+          "name": "obra",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "obras"
+        },
+        {
+          "name": "tipo",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "manuscrito",
+            "anexo",
+            "capa",
+            "outro"
+          ]
+        },
+        {
+          "name": "arquivo",
+          "type": "file",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        },
+        {
+          "name": "nome_original",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "tamanho_bytes",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "caminho_privado",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "hash",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "versao",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "enviado_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "excluir_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_arquivos_obra ON arquivos (obra, tipo)"
+      ]
+    },
+    {
+      "name": "questionarios",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && (obra.autor_id = @request.auth.id || obra.autor.usuario = @request.auth.id || @request.auth.role = 'admin' || @request.auth.role = 'editor')",
+        "view": "@request.auth.id != '' && (obra.autor_id = @request.auth.id || obra.autor.usuario = @request.auth.id || @request.auth.role = 'admin' || @request.auth.role = 'editor')",
+        "create": "@request.auth.id != '' && @request.auth.verified = true && (@request.auth.id != '' && (obra.autor_id = @request.auth.id || obra.autor.usuario = @request.auth.id || @request.auth.role = 'admin'))",
+        "update": "@request.auth.id != '' && (obra.autor_id = @request.auth.id || obra.autor.usuario = @request.auth.id || @request.auth.role = 'admin' || @request.auth.role = 'editor')",
+        "delete": "@request.auth.id != '' && (obra.autor_id = @request.auth.id || obra.autor.usuario = @request.auth.id || @request.auth.role = 'admin')"
+      },
+      "fields": [
+        {
+          "name": "obra",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "obras"
+        },
+        {
+          "name": "respostas",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "versao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "concluido",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_questionarios_obra ON questionarios (obra)"
+      ]
+    },
+    {
+      "name": "servicos",
+      "type": "base",
+      "apiRules": {
+        "list": "ativo = true || @request.auth.role = \"admin\"",
+        "view": "ativo = true || @request.auth.role = \"admin\"",
+        "create": "@request.auth.role = 'admin'",
+        "update": "@request.auth.role = 'admin'",
+        "delete": "@request.auth.role = 'admin'"
+      },
+      "fields": [
+        {
+          "name": "camada",
+          "type": "number",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "nome",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "descricao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "unidade",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "obra",
+            "lauda_1800",
+            "lauda",
+            "pagina",
+            "hora",
+            "pacote",
+            "fixo",
+            "exemplar"
+          ]
+        },
+        {
+          "name": "preco_centavos",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "prazo_dias_uteis",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ativo",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        },
+        {
+          "name": "codigo",
+          "type": "text",
+          "required": false,
+          "system": false
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_servicos_camada_ativo ON servicos (camada, ativo)",
+        "CREATE UNIQUE INDEX `idx_servicos_codigo` ON `servicos` (codigo) WHERE codigo != ''"
+      ]
+    },
+    {
+      "name": "raio_x",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && (obra.autor_id = @request.auth.id || obra.autor.usuario = @request.auth.id || @request.auth.role = 'admin' || @request.auth.role = 'editor')",
+        "view": "@request.auth.id != '' && (obra.autor_id = @request.auth.id || obra.autor.usuario = @request.auth.id || @request.auth.role = 'admin' || @request.auth.role = 'editor')",
+        "create": null,
+        "update": "@request.auth.role = 'admin' || @request.auth.role = 'editor'",
+        "delete": "@request.auth.role = 'admin'"
+      },
+      "fields": [
+        {
+          "name": "obra",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "obras"
+        },
+        {
+          "name": "versao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "resultado",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "origem",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "simulado",
+            "ia"
+          ]
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        },
+        {
+          "name": "nota_prontidao",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "faixa_prontidao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "faixa_preco_min",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "faixa_preco_max",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "faixa_prazo_min_dias",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "faixa_prazo_max_dias",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "gerando",
+            "pronto",
+            "falhou"
+          ]
+        },
+        {
+          "name": "modelo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "tokens_in",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "tokens_out",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "caracteres_analisados",
+          "type": "number",
+          "required": false,
+          "system": false
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_raio_x_obra ON raio_x (obra, created DESC)"
+      ]
+    },
+    {
+      "name": "pedidos",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && (obra.autor_id = @request.auth.id || obra.autor.usuario = @request.auth.id || @request.auth.role = 'admin' || @request.auth.role = 'editor')",
+        "view": "@request.auth.id != '' && (obra.autor_id = @request.auth.id || obra.autor.usuario = @request.auth.id || @request.auth.role = 'admin' || @request.auth.role = 'editor')",
+        "create": "@request.auth.role = 'admin' || @request.auth.role = 'editor'",
+        "update": "@request.auth.role = 'admin' || @request.auth.role = 'editor'",
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "obra",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "obras"
+        },
+        {
+          "name": "servico",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "servicos"
+        },
+        {
+          "name": "estado",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "orcado",
+            "aprovado",
+            "em_andamento",
+            "concluido",
+            "cancelado"
+          ]
+        },
+        {
+          "name": "preco_centavos",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "prazo_dias_uteis",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "rascunho",
+            "orcamento_enviado",
+            "aceito",
+            "pago",
+            "em_execucao",
+            "entregue",
+            "cancelado"
+          ]
+        },
+        {
+          "name": "total_min_centavos",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "total_max_centavos",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "total_firme_centavos",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "abatimento_parecer_centavos",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "validade_ate",
+          "type": "date",
+          "required": false,
+          "system": false
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_pedidos_obra_created ON pedidos (obra, created DESC)"
+      ]
+    },
+    {
+      "name": "designacoes",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && (editor = @request.auth.id || obra.autor = @request.auth.id || @request.auth.role = 'admin')",
+        "view": "@request.auth.id != '' && (editor = @request.auth.id || obra.autor = @request.auth.id || @request.auth.role = 'admin')",
+        "create": "@request.auth.role = 'admin'",
+        "update": "@request.auth.role = 'admin'",
+        "delete": "@request.auth.role = 'admin'"
+      },
+      "fields": [
+        {
+          "name": "obra",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "obras"
+        },
+        {
+          "name": "editor",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "papel",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_designacoes_obra_editor_papel ON designacoes (obra, editor, papel)"
+      ]
+    },
+    {
+      "name": "tabela_precos",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.role = 'admin'",
+        "view": "@request.auth.role = 'admin'",
+        "create": "@request.auth.role = 'admin'",
+        "update": "@request.auth.role = 'admin'",
+        "delete": "@request.auth.role = 'admin'"
+      },
+      "fields": [
+        {
+          "name": "servico_codigo",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "unidade",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "lauda",
+            "pagina",
+            "fixo",
+            "exemplar"
+          ]
+        },
+        {
+          "name": "preco_min_centavos",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "preco_max_centavos",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "vigente_de",
+          "type": "date",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "vigente_ate",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ativo",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_tabela_precos_servico_vigencia ON tabela_precos (servico_codigo, vigente_de)"
+      ]
+    },
+    {
+      "name": "tabela_prazos",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.role = 'admin'",
+        "view": "@request.auth.role = 'admin'",
+        "create": "@request.auth.role = 'admin'",
+        "update": "@request.auth.role = 'admin'",
+        "delete": "@request.auth.role = 'admin'"
+      },
+      "fields": [
+        {
+          "name": "servico_codigo",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "prazo_min_dias_uteis",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "prazo_max_dias_uteis",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "vigente_de",
+          "type": "date",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "vigente_ate",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ativo",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_tabela_prazos_servico_vigencia ON tabela_prazos (servico_codigo, vigente_de)"
+      ]
+    },
+    {
+      "name": "metricas_obra",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && (obra_id.autor_id = @request.auth.id || obra_id.autor.usuario = @request.auth.id || @request.auth.role = 'admin' || @request.auth.role = 'editor')",
+        "view": "@request.auth.id != '' && (obra_id.autor_id = @request.auth.id || obra_id.autor.usuario = @request.auth.id || @request.auth.role = 'admin' || @request.auth.role = 'editor')",
+        "create": null,
+        "update": "@request.auth.role = 'admin' || @request.auth.role = 'editor'",
+        "delete": "@request.auth.role = 'admin'"
+      },
+      "fields": [
+        {
+          "name": "obra_id",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "obras"
+        },
+        {
+          "name": "arquivo_id",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "arquivos"
+        },
+        {
+          "name": "palavras",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "caracteres_com_espacos",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "laudas",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "paginas_estimadas",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "capitulos",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "tem_imagens",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "tem_tabelas",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "tem_notas_rodape",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_metricas_obra_obra ON metricas_obra (obra_id)",
+        "CREATE INDEX idx_metricas_obra_arquivo ON metricas_obra (arquivo_id)"
+      ]
+    },
+    {
+      "name": "parametros_orcamento",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.role = 'admin'",
+        "view": "@request.auth.role = 'admin'",
+        "create": "@request.auth.role = 'admin'",
+        "update": "@request.auth.role = 'admin'",
+        "delete": "@request.auth.role = 'admin'"
+      },
+      "fields": [
+        {
+          "name": "chave",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "valor",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "descricao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_parametros_orcamento_chave ON parametros_orcamento (chave)"
+      ]
+    },
+    {
+      "name": "pedido_itens",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && (pedido_id.obra.autor_id = @request.auth.id || pedido_id.obra.autor.usuario = @request.auth.id || @request.auth.role = 'admin' || @request.auth.role = 'editor')",
+        "view": "@request.auth.id != '' && (pedido_id.obra.autor_id = @request.auth.id || pedido_id.obra.autor.usuario = @request.auth.id || @request.auth.role = 'admin' || @request.auth.role = 'editor')",
+        "create": "@request.auth.role = 'admin'",
+        "update": "@request.auth.role = 'admin' || @request.auth.role = 'editor'",
+        "delete": "@request.auth.role = 'admin'"
+      },
+      "fields": [
+        {
+          "name": "pedido_id",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "pedidos"
+        },
+        {
+          "name": "servico_codigo",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "quantidade",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "preco_unitario_centavos",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "subtotal_centavos",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "prazo_min_dias_uteis",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "prazo_max_dias_uteis",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "nivel_servico",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_pedido_itens_pedido ON pedido_itens (pedido_id)",
+        "CREATE INDEX idx_pedido_itens_servico ON pedido_itens (servico_codigo)"
+      ]
+    },
+    {
+      "name": "etapas",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && (pedido_item_id.pedido_id.obra.autor_id = @request.auth.id || pedido_item_id.pedido_id.obra.autor.usuario = @request.auth.id || @request.auth.role = 'admin' || @request.auth.role = 'editor')",
+        "view": "@request.auth.id != '' && (pedido_item_id.pedido_id.obra.autor_id = @request.auth.id || pedido_item_id.pedido_id.obra.autor.usuario = @request.auth.id || @request.auth.role = 'admin' || @request.auth.role = 'editor')",
+        "create": "@request.auth.role = 'admin'",
+        "update": "@request.auth.role = 'admin' || @request.auth.role = 'editor'",
+        "delete": "@request.auth.role = 'admin'"
+      },
+      "fields": [
+        {
+          "name": "pedido_item_id",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "pedido_itens"
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "pendente",
+            "em_andamento",
+            "revisao",
+            "concluida",
+            "bloqueada"
+          ]
+        },
+        {
+          "name": "iniciada_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "prazo_prometido_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "entregue_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "editor_id",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_etapas_pedido_item ON etapas (pedido_item_id)",
+        "CREATE INDEX idx_etapas_editor ON etapas (editor_id)"
+      ]
+    },
+    {
+      "name": "entregas",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && (obra.autor_id = @request.auth.id || obra.autor.usuario = @request.auth.id || etapa_id.pedido_item_id.pedido_id.obra.autor_id = @request.auth.id || etapa_id.pedido_item_id.pedido_id.obra.autor.usuario = @request.auth.id || @request.auth.role = 'admin' || @request.auth.role = 'editor')",
+        "view": "@request.auth.id != '' && (obra.autor_id = @request.auth.id || obra.autor.usuario = @request.auth.id || etapa_id.pedido_item_id.pedido_id.obra.autor_id = @request.auth.id || etapa_id.pedido_item_id.pedido_id.obra.autor.usuario = @request.auth.id || @request.auth.role = 'admin' || @request.auth.role = 'editor')",
+        "create": "@request.auth.role = 'admin' || @request.auth.role = 'editor'",
+        "update": "@request.auth.role = 'admin' || @request.auth.role = 'editor'",
+        "delete": "@request.auth.role = 'admin'"
+      },
+      "fields": [
+        {
+          "name": "arquivo_id",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "arquivos"
+        },
+        {
+          "name": "versao",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "aprovada_pelo_autor_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        },
+        {
+          "name": "etapa_id",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "etapas"
+        },
+        {
+          "name": "obra",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "obras"
+        },
+        {
+          "name": "titulo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "arquivo",
+          "type": "file",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "precisa_aprovacao",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "enviada",
+            "aguardando_autor",
+            "aprovada",
+            "ajustes_pedidos"
+          ]
+        },
+        {
+          "name": "comentario_autor",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "anexo_autor",
+          "type": "file",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "respondida_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_entregas_etapa ON entregas (etapa_id)",
+        "CREATE INDEX idx_entregas_arquivo ON entregas (arquivo_id)",
+        "CREATE INDEX `idx_entregas_obra` ON `entregas` (obra)"
+      ]
+    },
+    {
+      "name": "revisoes_humanas",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.role = 'admin' || @request.auth.role = 'editor'",
+        "view": "@request.auth.role = 'admin' || @request.auth.role = 'editor'",
+        "create": "@request.auth.role = 'admin' || @request.auth.role = 'editor'",
+        "update": "@request.auth.role = 'admin' || @request.auth.role = 'editor'",
+        "delete": "@request.auth.role = 'admin'"
+      },
+      "fields": [
+        {
+          "name": "raiox_id",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "raio_x"
+        },
+        {
+          "name": "etapa_id",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "etapas"
+        },
+        {
+          "name": "editor_id",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "decisao",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "aprovado",
+            "ajustado",
+            "rejeitado"
+          ]
+        },
+        {
+          "name": "nota",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_revisoes_raiox ON revisoes_humanas (raiox_id)",
+        "CREATE INDEX idx_revisoes_etapa ON revisoes_humanas (etapa_id)",
+        "CREATE INDEX idx_revisoes_editor ON revisoes_humanas (editor_id)"
+      ]
+    },
+    {
+      "name": "contatos_comerciais",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && (usuario_id = @request.auth.id || @request.auth.role = 'admin' || @request.auth.role = 'editor')",
+        "view": "@request.auth.id != '' && (usuario_id = @request.auth.id || @request.auth.role = 'admin' || @request.auth.role = 'editor')",
+        "create": "@request.auth.id != '' && usuario_id = @request.auth.id",
+        "update": "@request.auth.role = 'admin' || @request.auth.role = 'editor'",
+        "delete": "@request.auth.role = 'admin'"
+      },
+      "fields": [
+        {
+          "name": "obra_id",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "obras"
+        },
+        {
+          "name": "usuario_id",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "tipo",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "parecer",
+            "falar_com_editor",
+            "outro"
+          ]
+        },
+        {
+          "name": "mensagem",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "novo",
+            "em_atendimento",
+            "respondido",
+            "fechado"
+          ]
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_contatos_obra ON contatos_comerciais (obra_id)",
+        "CREATE INDEX idx_contatos_usuario ON contatos_comerciais (usuario_id)",
+        "CREATE INDEX idx_contatos_status ON contatos_comerciais (status)"
+      ]
+    },
+    {
+      "name": "recados",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && (obra.autor_id = @request.auth.id || obra.autor.usuario = @request.auth.id || @request.auth.role = 'admin' || @request.auth.role = 'editor')",
+        "view": "@request.auth.id != '' && (obra.autor_id = @request.auth.id || obra.autor.usuario = @request.auth.id || @request.auth.role = 'admin' || @request.auth.role = 'editor')",
+        "create": "(@request.auth.role = 'admin' || @request.auth.role = 'editor') && autor_recado = @request.auth.id",
+        "update": "@request.auth.role = 'admin'",
+        "delete": "@request.auth.role = 'admin'"
+      },
+      "fields": [
+        {
+          "name": "obra",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "obras"
+        },
+        {
+          "name": "autor_recado",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "texto",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_recados_obra_created ON recados (obra, created DESC)",
+        "CREATE INDEX idx_recados_autor_recado ON recados (autor_recado)"
+      ]
+    },
+    {
+      "name": "apo_audio_roteiros",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && (@request.auth.role = 'admin' || @request.auth.role = 'editor')",
+        "view": "@request.auth.id != '' && (@request.auth.role = 'admin' || @request.auth.role = 'editor')",
+        "create": "@request.auth.id != '' && (@request.auth.role = 'admin' || @request.auth.role = 'editor') && @request.auth.verified = true",
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "obra",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "obras"
+        },
+        {
+          "name": "editor",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "titulo",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "texto_original",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "tags",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "direitos_confirmados",
+          "type": "bool",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "roteiro_json",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "reserva",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "fingerprint",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": []
+    },
+    {
+      "name": "apo_audio_entregas",
+      "type": "base",
+      "apiRules": {
+        "list": "(@request.auth.id != '' && (@request.auth.role = 'admin' || @request.auth.role = 'editor')) || (@request.auth.id != '' && (obra.autor_id = @request.auth.id || (obra.autor_id = '' && obra.autor.usuario = @request.auth.id)))",
+        "view": "(@request.auth.id != '' && (@request.auth.role = 'admin' || @request.auth.role = 'editor')) || (@request.auth.id != '' && (obra.autor_id = @request.auth.id || (obra.autor_id = '' && obra.autor.usuario = @request.auth.id)))",
+        "create": "@request.auth.id != '' && (@request.auth.role = 'admin' || @request.auth.role = 'editor') && @request.auth.verified = true",
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "obra",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "obras"
+        },
+        {
+          "name": "roteiro",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "apo_audio_roteiros"
+        },
+        {
+          "name": "editor",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "titulo",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "arquivo",
+          "type": "file",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "direitos_confirmados",
+          "type": "bool",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "revisao_confirmada",
+          "type": "bool",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "aguardando_autor",
+            "aprovada",
+            "ajustes_pedidos"
+          ]
+        },
+        {
+          "name": "comentario_autor",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "respondida_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": []
     }
   ]
 }
