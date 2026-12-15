@@ -263,7 +263,9 @@ export default function EditorObra() {
         </p>
       )}
 
-      <div className="mt-8"><ApoAudio key={id} obraId={id} editorial /></div>
+      <div className="mt-8">
+        <ApoAudio key={id} obraId={id} editorial />
+      </div>
 
       {/* Etapas */}
       <section aria-labelledby="t-etapas" className={`mt-8 ${cartao} shadow-[6px_6px_0_#1E9BD7]`}>

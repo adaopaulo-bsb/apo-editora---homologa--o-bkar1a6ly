@@ -1,6 +1,7 @@
 # APO Audiolivros — integração editorial (revisão 2 — homologação isolada)
 
 ## Escopo e segurança
+
 - Área pública: serviço sob consulta, sem preço ou prazo inventados.
 - Editor > obra > APO Audiolivros: prepara um roteiro simulado, com original
   preservado (o texto digitado), direção por bloco, contexto vizinho e reserva
@@ -12,7 +13,7 @@
 - Autor > Minha área > obra: escuta protegida, download, aprovação ou pedido de
   ajustes por versão. Cada resposta é única. Nova versão = novo registro.
 - Roteiros internos nunca são listados para autores. A voz e a chave ficam
-  no laboratório local, não em variáveis VITE_, no código, no JSON exportado
+  no laboratório local, não em variáveis VITE\_, no código, no JSON exportado
   ou no GitHub. Não copiar arquivos privados para o repositório.
 - O orçamento acumulado de 7.000 créditos continua sendo controlado pela
   SQLite do lab. A reserva no portal é por lote, a 1 por caractere de texto
@@ -30,6 +31,7 @@
   do ambiente para credenciais, nunca o GitHub.
 
 ## Fluxo GitHub → Skip (não publicar até aprovação)
+
 1. Revisar a nova PR em branch isolada, mantendo a main e a versão publicada.
    A PR 57 anterior fica como referência, não mesclar ambas.
 2. **Preview do Skip não é isolamento comprovado**: o relato da tentativa
@@ -60,6 +62,7 @@
    Em erros incertos, confira o histórico antes de selecionar o arquivo de novo.
 
 ## Windows — ponte para o laboratório existente
+
 1. Salvar os três arquivos da pasta tools/ juntos em uma nova pasta local,
    por exemplo C:\APO-Audiolivros-Lab\ponte. Não mover nem apagar o laboratório.
 2. Iniciar o Laboratório 1.2.1 pelo INICIAR.bat habitual; manter a janela
@@ -88,6 +91,7 @@
    literais no original exigem revisão manual antes de incluir tags.
 
 ## Testes
+
 - node --test tests/apo_audio.test.cjs (modelo de migração, hooks simulados,
   controles e cálculo de reserva).
 - python -m unittest discover -s tests -p test_ponte.py
@@ -112,6 +116,7 @@
   os hooks e migrações relevantes.
 
 ## Particularidades exclusivas da homologação Skip
+
 - Repositório adaopaulo-bsb/apo-editora---homologa--o-bkar1a6ly, ambiente próprio. Não mesclar este commit em produção: nele o e-mail e a IA editorial externa foram desabilitados deliberadamente.
 - .env, .skip.config.json e package.json da cópia são preservados. Duas migrações históricas 0035 de mesmo conteúdo passam a ignorar coleções já existentes; 0036 reconcilia índices e chave de envio, sem excluir registros. O teste PocketBase aplica primeiro as duas migrações históricas, depois a 0036.
 - A integração usa apenas dados fictícios; não gerar voz nem utilizar o BAT real. Não cadastrar usuários reais, não enviar e-mails de verificação, não publicar. A PR 58 de produção permanece separada.

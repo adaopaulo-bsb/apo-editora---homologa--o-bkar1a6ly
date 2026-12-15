@@ -705,7 +705,10 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="audiolivros" className="border-t-4 border-[#141414] bg-[#FFF6E5] px-5 py-14 sm:py-20">
+      <section
+        id="audiolivros"
+        className="border-t-4 border-[#141414] bg-[#FFF6E5] px-5 py-14 sm:py-20"
+      >
         <div className="mx-auto grid max-w-6xl items-center gap-8 md:grid-cols-[1.3fr_1fr]">
           <div className="space-y-4">
             <Fita>APO Audiolivros</Fita>
@@ -713,7 +716,9 @@ export default function Home() {
               Sua obra também pode ser ouvida
             </h2>
             <p className="max-w-[62ch] text-lg leading-relaxed">
-              Produção de audiolivros sob consulta, com direção artística, revisão do texto narrado e vozes autorizadas. A equipe prepara o roteiro, trabalha as passagens narrativas e disponibiliza a versão para avaliação do autor na Minha área.
+              Produção de audiolivros sob consulta, com direção artística, revisão do texto narrado
+              e vozes autorizadas. A equipe prepara o roteiro, trabalha as passagens narrativas e
+              disponibiliza a versão para avaliação do autor na Minha área.
             </p>
             <FalarComEditor>
               <button type="button" className={classeBotaoFolha()}>
@@ -728,7 +733,10 @@ export default function Home() {
               <li>Revisão humana de fidelidade ao livro</li>
               <li>Escuta privada, aprovação e solicitação de ajustes</li>
             </ul>
-            <p className="text-sm text-muted-foreground">Orçamento e prazo definidos conforme o projeto. A produção depende da autorização da obra e da voz.</p>
+            <p className="text-sm text-muted-foreground">
+              Orçamento e prazo definidos conforme o projeto. A produção depende da autorização da
+              obra e da voz.
+            </p>
           </div>
         </div>
       </section>

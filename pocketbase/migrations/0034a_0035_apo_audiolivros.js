@@ -3,11 +3,17 @@ migrate(
   (app) => {
     // Homologação: os dois nomes históricos podem existir no histórico do Skip.
     // Se ambas as coleções já foram criadas, preservar IDs e registros.
-    let plansExist = false, editionsExist = false
-    try { plansExist = !!app.findCollectionByNameOrId('apo_audio_roteiros') } catch (_) {}
-    try { editionsExist = !!app.findCollectionByNameOrId('apo_audio_entregas') } catch (_) {}
+    let plansExist = false,
+      editionsExist = false
+    try {
+      plansExist = !!app.findCollectionByNameOrId('apo_audio_roteiros')
+    } catch (_) {}
+    try {
+      editionsExist = !!app.findCollectionByNameOrId('apo_audio_entregas')
+    } catch (_) {}
     if (plansExist && editionsExist) return
-    if (plansExist || editionsExist) throw new Error('Schema APO parcial: interrompido sem exclusões.')
+    if (plansExist || editionsExist)
+      throw new Error('Schema APO parcial: interrompido sem exclusões.')
     const staff =
       "@request.auth.id != '' && (@request.auth.role = 'admin' || @request.auth.role = 'editor')"
     const owner =

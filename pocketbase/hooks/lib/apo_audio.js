@@ -28,15 +28,31 @@ function buildPlan(source, tags) {
     const next_text = i + 1 < blocks.length ? blocks[i + 1].trim() : ''
     if ([text, previous_text, next_text].some((s) => length(s) > MAX))
       throw new Error('Bloco ' + (i + 1) + ' excede 3.000 caracteres. Separe em unidades menores.')
-    return { id: String(i + 1), text, previous_text, next_text,
-      original: plain, tags: direction,
-      reserve: length(text) + length(previous_text) + length(next_text) }
+    return {
+      id: String(i + 1),
+      text,
+      previous_text,
+      next_text,
+      original: plain,
+      tags: direction,
+      reserve: length(text) + length(previous_text) + length(next_text),
+    }
   })
   const reserve = items.reduce((n, i) => n + i.reserve, 0)
   if (!items.length || reserve > BUDGET)
     throw new Error('Reserva acima de 7.000 créditos. Divida o roteiro em lotes menores.')
-  return { version: 'apo-audiolivros-1', model: 'eleven_v4', language: 'pt',
-    stability: 0.5, similarity: 0.75, seed: 20261209,
-    source, pieces, items, reserve, simulation: true }
+  return {
+    version: 'apo-audiolivros-1',
+    model: 'eleven_v4',
+    language: 'pt',
+    stability: 0.5,
+    similarity: 0.75,
+    seed: 20261209,
+    source,
+    pieces,
+    items,
+    reserve,
+    simulation: true,
+  }
 }
 module.exports = { buildPlan }
