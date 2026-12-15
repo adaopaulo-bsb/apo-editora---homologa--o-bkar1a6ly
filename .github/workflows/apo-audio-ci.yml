@@ -1,7 +1,7 @@
 name: APO Audiolivros — homologação isolada
 on:
   push:
-    branches: [integracao/apo-audiolivros-homologacao]
+    branches: [integracao/apo-audiolivros-homologacao, integracao/apo-audiolivros-fix-modulo]
   workflow_dispatch:
 permissions:
   contents: read

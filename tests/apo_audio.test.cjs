@@ -4,7 +4,6 @@ const fs = require('node:fs')
 const vm = require('node:vm')
 const path = require('node:path')
 const crypto = require('node:crypto')
-const libPath = path.resolve(__dirname, '../pocketbase/hooks/lib/apo_audio.js')
 const {buildPlan} = require('./load_apo_audio.cjs')
 const original = '  Primeira frase.\r\n\r\nSegunda, com emoção.\n\nTerceira.  '
 test('preserva original e separadores; direção não muda o texto', () => {
@@ -28,7 +27,7 @@ test('unicode contado como no Python', () => {
 const hooks = {}, routes = {}
 vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '../pocketbase/hooks/apo_audiolivros.js'),'utf8'), {
   onRecordCreateRequest: (f,n)=>hooks[n]=f, routerAdd: (_,p,f)=>routes[p]=f, onRecordAfterCreateSuccess: (f,n)=>hooks['after:'+n]=f,
-  ForbiddenError: Error, BadRequestError: Error, __hooks:path.resolve(__dirname,'../pocketbase/hooks'), require:()=>({buildPlan}),
+  ForbiddenError: Error, BadRequestError: Error,
   $security: {sha256:s=>crypto.createHash('sha256').update(s).digest('hex')}
 })
 function record(data) {
@@ -127,6 +126,8 @@ test('homologação desabilita efeitos externos e mantém configuração própri
   const avisos = fs.readFileSync(path.resolve(__dirname,'../pocketbase/hooks/avisos_autor.js'),'utf8')
   const jobs = fs.readFileSync(path.resolve(__dirname,'../pocketbase/hooks/jobs_processor.js'),'utf8')
   assert.ok(!audio.includes('newMailClient'))
+  assert.ok(!/\brequire\s*\(/.test(audio))
+  assert.ok(!fs.existsSync(path.resolve(__dirname,'../pocketbase/hooks/lib/apo_audio.js')))
   assert.ok(!avisos.includes('newMailClient'))
   assert.ok(!avisos.includes('apo_audio_entregas'))
   assert.ok(jobs.includes('return true // Exclusivamente homologação'))
@@ -134,4 +135,19 @@ test('homologação desabilita efeitos externos e mantém configuração própri
   const env=fs.readFileSync(path.resolve(__dirname,'../.env'),'utf8')
   assert.ok(env.includes('plano-da-apo-editora-copy-e9170.shrd01.internal.goskip.dev'))
   assert.ok(!env.includes('plano-da-apo-editora-ee99c.shrd01.internal.goskip.dev'))
+})
+
+// Regressão do POST 400 "Invalid module" no Skip: 3 unidades, tags por bloco,
+// sem globals require/__hooks nem módulo auxiliar; valida o JSON salvo.
+test('criar roteiro de três blocos sem carregador de módulos', () => {
+  const rec = record({texto_original: original, tags:'[softly]\n\n[hopeful]', direitos_confirmados: true})
+  let next = 0
+  hooks.apo_audio_roteiros({auth:auth('editor','editor'),record:rec,next:()=>next++})
+  const saved = JSON.parse(rec.data.roteiro_json)
+  assert.equal(next,1)
+  assert.equal(saved.items.length,3)
+  assert.equal(saved.pieces.join(''),original)
+  assert.equal(saved.simulation,true)
+  assert.equal(rec.data.reserva,saved.reserve)
+  assert.deepEqual(saved,buildPlan(original,rec.data.tags))
 })
