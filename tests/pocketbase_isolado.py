@@ -23,10 +23,9 @@ OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 def main(tmp):
     tmp = Path(tmp)
     hooks, migrations = tmp / "hooks", tmp / "migrations"
-    (hooks / "lib").mkdir(parents=True)
+    hooks.mkdir()
     migrations.mkdir()
     shutil.copy(ROOT / "pocketbase/hooks/apo_audiolivros.js", hooks / "apo_audiolivros.pb.js")
-    shutil.copy(ROOT / "pocketbase/hooks/lib/apo_audio.js", hooks / "lib")
     shutil.copy(ROOT / "tests/fixtures/0001_apo_audio_fixture.js", migrations)
     for name in ("0034a_0035_apo_audiolivros.js", "0035_apo_audiolivros.js"):
         shutil.copy(ROOT / "pocketbase/migrations" / name, migrations)
@@ -92,13 +91,19 @@ def main(tmp):
         profile = req(coll("autores"),"POST",{"usuario":author_id},admin)["id"]
         obra = req(coll("obras"),"POST",{"titulo":"Fictícia","autor_id":author_id},admin)["id"]
         fallback = req(coll("obras"),"POST",{"titulo":"Fictícia 2","autor":profile},admin)["id"]
-        plan_data = {"obra":obra,"titulo":"Exemplo","texto_original":"Primeiro bloco.\n\nSegundo bloco.","tags":"[softly]","direitos_confirmados":True,"reserva":1,"editor":other_id}
+        plan_data = {"obra":obra,"titulo":"Exemplo","texto_original":"Primeiro bloco.\n\nSegundo bloco.\n\nTerceiro bloco.","tags":"[softly]\n\n[hopeful]","direitos_confirmados":True,"reserva":1,"editor":other_id}
         plans, edits = coll("apo_audio_roteiros"), coll("apo_audio_entregas")
         for t in (unverified,author,other,None):
             req(plans,"POST",plan_data,t,expected=(400,401,403,404))
         plan = req(plans,"POST",plan_data,editor)
         assert plan["editor"] == editor_id and plan["reserva"] > 1
-        assert json.loads(plan["roteiro_json"])["simulation"] is True
+        saved = json.loads(plan["roteiro_json"])
+        assert saved["simulation"] is True
+        assert len(saved["items"]) == 3
+        assert "".join(saved["pieces"]) == plan_data["texto_original"]
+        assert saved["items"][0]["next_text"] == "Segundo bloco."
+        assert saved["items"][2]["previous_text"] == "Segundo bloco."
+        assert plan["reserva"] == saved["reserve"]
         req(plans,"POST",plan_data,editor,expected=(400,409))
         for t in (author,other,None):
             req(plans+"/"+plan["id"],token=t,expected=(401,403,404))

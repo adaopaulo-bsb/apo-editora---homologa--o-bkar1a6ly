@@ -120,3 +120,9 @@
 - Repositório adaopaulo-bsb/apo-editora---homologa--o-bkar1a6ly, ambiente próprio. Não mesclar este commit em produção: nele o e-mail e a IA editorial externa foram desabilitados deliberadamente.
 - .env, .skip.config.json e package.json da cópia são preservados. Duas migrações históricas 0035 de mesmo conteúdo passam a ignorar coleções já existentes; 0036 reconcilia índices e chave de envio, sem excluir registros. O teste PocketBase aplica primeiro as duas migrações históricas, depois a 0036.
 - A integração usa apenas dados fictícios; não gerar voz nem utilizar o BAT real. Não cadastrar usuários reais, não enviar e-mails de verificação, não publicar. A PR 58 de produção permanece separada.
+
+## Correção de compatibilidade do Skip (homologação)
+
+- Em 15/12/2026, o POST de criação de roteiro retornou HTTP 400 com `Invalid module.`. A dependência do carregador de módulos foi removida: o planejador puro agora está inteiramente dentro da callback de criação, e o módulo auxiliar não é mais necessário nem implantado.
+- Nenhuma alteração de migração, banco, fluxo financeiro, configuração ou interface. A lógica de planejamento permanece a mesma. Os testes executam a callback sem `require` ou `__hooks` e o ensaio PocketBase usa apenas o hook, incluindo criação de três blocos com tags e contexto, preservação do original e reserva.
+- Após CI verde, sincronizar somente o projeto independente, sem publicação. Validar uma única criação fictícia e confirmar o registro em `apo_audio_roteiros`. CI verde não prova que o runtime hospedado carregou a versão atualizada.
