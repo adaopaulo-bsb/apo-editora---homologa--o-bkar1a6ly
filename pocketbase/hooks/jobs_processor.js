@@ -165,7 +165,7 @@ cronAdd('apoJobsProcessar', '*/1 * * * *', function () {
   // Modo de simulação da IA vem da coleção config (chave ia_simulada;
   // "true" = simulado). Ausente ou inválida = simulado (padrão seguro).
   function modoSimulado(app) {
-    return configValor(app, 'ia_simulada', 'true') !== 'false'
+    return true // Exclusivamente homologação: impedir chamadas externas de IA.
   }
 
   // Resultado SIMULADO do Raio-X (último recurso da cadeia). Formato exigido:
