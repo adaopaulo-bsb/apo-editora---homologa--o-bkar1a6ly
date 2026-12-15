@@ -31,7 +31,9 @@ onRecordCreateRequest(function (e) {
       const previous_text = i ? blocks[i - 1].trim() : ''
       const next_text = i + 1 < blocks.length ? blocks[i + 1].trim() : ''
       if ([text, previous_text, next_text].some((s) => length(s) > MAX))
-        throw new Error('Bloco ' + (i + 1) + ' excede 3.000 caracteres. Separe em unidades menores.')
+        throw new Error(
+          'Bloco ' + (i + 1) + ' excede 3.000 caracteres. Separe em unidades menores.',
+        )
       return {
         id: String(i + 1),
         text,
@@ -66,10 +68,7 @@ onRecordCreateRequest(function (e) {
     throw new BadRequestError('Confirme a autorização de uso da obra e da voz.')
   let plano
   try {
-    plano = buildPlan(
-      e.record.getString('texto_original'),
-      e.record.getString('tags'),
-    )
+    plano = buildPlan(e.record.getString('texto_original'), e.record.getString('tags'))
   } catch (err) {
     throw new BadRequestError(String(err.message || 'Roteiro inválido.'))
   }
