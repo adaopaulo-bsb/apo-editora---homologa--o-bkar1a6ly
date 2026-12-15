@@ -2,13 +2,13 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import pb from '@/lib/pocketbase/client'
+import ApoAudio from '@/components/ApoAudio'
 import { getErrorMessage } from '@/lib/pocketbase/errors'
 import { Fita, Seta } from '@/components/pop'
 import BotoesArquivo from '@/components/BotoesArquivo'
 import BotoesRaioX from '@/components/BotoesRaioX'
 import LeituraNota from '@/components/LeituraNota'
 import PedidosObra from '@/components/PedidosObra'
-import ApoAudio from '@/components/ApoAudio'
 import { SemAcesso } from '@/pages/Editor'
 import {
   ETAPAS,
@@ -262,6 +262,8 @@ export default function EditorObra() {
           {aviso}
         </p>
       )}
+
+      <div className="mt-8"><ApoAudio key={id} obraId={id} editorial /></div>
 
       {/* Etapas */}
       <section aria-labelledby="t-etapas" className={`mt-8 ${cartao} shadow-[6px_6px_0_#1E9BD7]`}>
@@ -600,9 +602,6 @@ export default function EditorObra() {
               </div>
             </div>
           </section>
-          <div className="mt-8">
-            <ApoAudio obraId={id} />
-          </div>
         </div>
       </div>
     </section>

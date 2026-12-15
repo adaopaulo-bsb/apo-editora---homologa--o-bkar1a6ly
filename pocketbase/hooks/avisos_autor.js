@@ -106,9 +106,6 @@ onRecordAfterCreateSuccess(
         } else if (tipo === 'raiox_editor') {
           titulo = 'Raio-X pronto'
           corpo = 'Um Raio-X foi concluído e está disponível para consulta no painel.'
-        } else if (tipo === 'apo_audio') {
-          titulo = 'Seu áudio está pronto'
-          corpo = 'A versão de áudio da sua obra está aguardando a sua resposta em Minha área.'
         }
         not.set('destinatario', usuarioId)
         not.set('titulo', titulo)
@@ -137,98 +134,8 @@ onRecordAfterCreateSuccess(
     // E-MAIL CURTO, SEM CONTEÚDO. Se o SMTP não estiver configurado, registra a
     // pendência e NÃO quebra o fluxo.
     function enviarEmailAviso(app, usuarioId, tipo) {
-      var email = ''
-      var nome = ''
-      try {
-        var u = app.findRecordById('users', usuarioId)
-        email = u.email()
-        nome = u.getString('name') || ''
-      } catch (_) {}
-      if (!email) return 'sem_email'
-
-      var smtpHost = ''
-      try {
-        smtpHost = $os.getenv('SMTP_HOST') || ''
-      } catch (_) {}
-      if (!smtpHost) {
-        registrarAuditoria(
-          app,
-          'usuario=' + usuarioId + ' tipo=' + tipo + ' acao=avisos_email_sem_smtp',
-          'aviso',
-        )
-        return 'sem_smtp'
-      }
-
-      // Raio-X / Áudio prontos: assunto e texto curtos, SEM nota, resumo ou trecho.
-      var ehRaioX = tipo === 'raiox'
-      var assunto = ehRaioX
-        ? 'Seu Raio-X está pronto'
-        : tipo === 'apo_audio'
-          ? 'Seu áudio está pronto'
-          : 'Há novidade sobre a sua obra'
-      var frase = ehRaioX
-        ? 'Seu Raio-X está pronto na APO Editora.'
-        : tipo === 'apo_audio'
-          ? 'O áudio da sua obra está pronto na APO Editora.'
-          : 'Há novidade sobre a sua obra na APO Editora.'
-      var complemento = ehRaioX
-        ? 'Acesse Minha área para ver.'
-        : 'Acesse Minha área para ver o que mudou.'
-      var linkBase = SITE_LINK()
-      var corpoTexto =
-        'Olá' +
-        (nome ? ', ' + nome : '') +
-        '.\n\n' +
-        frase +
-        ' ' +
-        complemento +
-        '\n\n' +
-        linkBase +
-        '/minha-area\n\n' +
-        'Equipe APO Editora'
-      var corpoHtml =
-        '<p>Olá' +
-        (nome ? ', <strong>' + nome + '</strong>' : '') +
-        '.</p>' +
-        '<p>' +
-        frase +
-        ' <a href="' +
-        linkBase +
-        '/minha-area">Acesse Minha área</a> ' +
-        (tipo === 'apo_audio'
-          ? 'para responder.'
-          : ehRaioX
-            ? 'para ver.'
-            : 'para ver o que mudou.') +
-        '</p>' +
-        '<p>Equipe APO Editora</p>'
-
-      try {
-        var remetente = ''
-        try {
-          remetente = app.settings().meta.senderAddress || ''
-        } catch (_) {}
-        if (!remetente) {
-          remetente =
-            $os.getenv('SMTP_SENDER') || $os.getenv('SMTP_USERNAME') || 'no-reply@apoeditora.com.br'
-        }
-        var mensagem = new MailerMessage({
-          from: { address: remetente, name: 'APO Editora' },
-          to: [{ address: email }],
-          subject: assunto,
-          html: corpoHtml,
-          text: corpoTexto,
-        })
-        app.newMailClient().send(mensagem)
-        return 'enviado'
-      } catch (err) {
-        registrarAuditoria(
-          app,
-          'usuario=' + usuarioId + ' tipo=' + tipo + ' motivo=' + resumoErro(err).slice(0, 120),
-          'erro',
-        )
-        return 'falhou'
-      }
+      // Exclusivamente homologação: sem mensagens externas. Notificações internas preservadas.
+      return 'desativado_homologacao'
     }
 
     function avisarAutorEntrega(app, entrega) {
@@ -334,43 +241,10 @@ onRecordAfterCreateSuccess(
 
     var app = e.app
     var nomeColecao = colecaoDe(e.record)
-    function avisarAutorApoAudio(app, entrega) {
-      var status = ''
-      try {
-        status = entrega.getString('status')
-      } catch (_) {}
-      if (status !== 'aguardando_autor') return
-
-      var obraId = ''
-      try {
-        obraId = entrega.getString('obra')
-      } catch (_) {}
-      if (!obraId) {
-        console.log('APO_AVISOS apo_audio_entrega=' + entrega.id + ' motivo=sem_obra')
-        return
-      }
-      var autorUserId = resolverAutorDaObra(app, obraId)
-      if (!autorUserId) {
-        console.log('APO_AVISOS apo_audio_entrega=' + entrega.id + ' motivo=autor_nao_resolvido')
-        return
-      }
-      // E-mail curto "Seu áudio está pronto", SEM conteúdo (nem trecho do
-      // roteiro, nem comentário do autor, nem nome de arquivo).
-      criarNotificacao(app, autorUserId, entrega.id, 'apo_audio')
-      var resultadoEmail = enviarEmailAviso(app, autorUserId, 'apo_audio')
-      registrarAuditoria(
-        app,
-        'apo_audio_entrega=' + entrega.id + ' obra=' + obraId + ' email=' + resultadoEmail,
-        'aviso',
-      )
-      // Editores: só notificação (o editor acabou de criar a entrega).
-    }
-
     try {
       if (nomeColecao === 'raio_x') avisarAutorRaioX(app, e.record)
       else if (nomeColecao === 'entregas') avisarAutorEntrega(app, e.record)
       else if (nomeColecao === 'recados') avisarAutorRecado(app, e.record)
-      else if (nomeColecao === 'apo_audio_entregas') avisarAutorApoAudio(app, e.record)
     } catch (err) {
       console.log(
         'APO_AVISOS falha_pos_' +
@@ -386,5 +260,4 @@ onRecordAfterCreateSuccess(
   'entregas',
   'recados',
   'raio_x',
-  'apo_audio_entregas',
 )

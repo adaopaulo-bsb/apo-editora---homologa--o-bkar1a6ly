@@ -705,6 +705,34 @@ export default function Home() {
         </div>
       </section>
 
+      <section id="audiolivros" className="border-t-4 border-[#141414] bg-[#FFF6E5] px-5 py-14 sm:py-20">
+        <div className="mx-auto grid max-w-6xl items-center gap-8 md:grid-cols-[1.3fr_1fr]">
+          <div className="space-y-4">
+            <Fita>APO Audiolivros</Fita>
+            <h2 className="font-pop text-[38px] font-extrabold leading-[1.08] [font-stretch:82%] sm:text-5xl">
+              Sua obra também pode ser ouvida
+            </h2>
+            <p className="max-w-[62ch] text-lg leading-relaxed">
+              Produção de audiolivros sob consulta, com direção artística, revisão do texto narrado e vozes autorizadas. A equipe prepara o roteiro, trabalha as passagens narrativas e disponibiliza a versão para avaliação do autor na Minha área.
+            </p>
+            <FalarComEditor>
+              <button type="button" className={classeBotaoFolha()}>
+                Consultar produção de audiolivro <Seta />
+              </button>
+            </FalarComEditor>
+          </div>
+          <div className="space-y-4 rounded-[4px_36px_4px_36px] border-[3px] border-[#141414] bg-white p-6 shadow-[6px_6px_0_#1E9BD7]">
+            <h3 className="text-2xl font-extrabold">Da página à voz</h3>
+            <ul className="space-y-3 text-base font-bold">
+              <li>Direção de interpretação e continuidade narrativa</li>
+              <li>Revisão humana de fidelidade ao livro</li>
+              <li>Escuta privada, aprovação e solicitação de ajustes</li>
+            </ul>
+            <p className="text-sm text-muted-foreground">Orçamento e prazo definidos conforme o projeto. A produção depende da autorização da obra e da voz.</p>
+          </div>
+        </div>
+      </section>
+
       <section
         id="raio-x"
         className="relative overflow-hidden border-t-4 border-[#141414] py-16 sm:py-20"
