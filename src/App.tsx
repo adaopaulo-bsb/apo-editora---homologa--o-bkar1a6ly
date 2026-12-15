@@ -3,7 +3,13 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { Toaster } from '@/components/ui/toaster'
 import { Toaster as Sonner } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import Index from './pages/Index'
+import Home from './pages/Home'
+import RaioX from './pages/RaioX'
+import MinhaArea from './pages/MinhaArea'
+import ObraAutor from './pages/ObraAutor'
+import Editor from './pages/Editor'
+import EditorObra from './pages/EditorObra'
+import ConfirmarEmail from './pages/ConfirmarEmail'
 import NotFound from './pages/NotFound'
 import Layout from './components/Layout'
 
@@ -17,7 +23,15 @@ const App = () => (
       <Sonner />
       <Routes>
         <Route element={<Layout />}>
-          <Route path="/" element={<Index />} />
+          <Route path="/" element={<Home />} />
+          <Route path="/raio-x" element={<RaioX />} />
+          <Route path="/minha-area" element={<MinhaArea />} />
+          <Route path="/minha-area/obra/:id" element={<ObraAutor />} />
+          <Route path="/editor" element={<Editor />} />
+          <Route path="/editor/obra/:id" element={<EditorObra />} />
+          <Route path="/_" element={<ConfirmarEmail />} />
+          <Route path="/verify-email" element={<ConfirmarEmail />} />
+          <Route path="/verificar/:token" element={<ConfirmarEmail />} />
           {/* ADD ALL CUSTOM ROUTES MUST BE ADDED HERE */}
         </Route>
         <Route path="*" element={<NotFound />} />

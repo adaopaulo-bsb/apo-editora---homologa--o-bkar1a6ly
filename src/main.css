@@ -1,7 +1,7 @@
 /* Global styles - Theme, font, utilities, animations and global components */
 
 /* CHANGE THE FONT BELOW TO WHATEVER YOU WANT */
-@import url('https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -10,57 +10,59 @@
 @layer base {
   :root {
     /* Change the colors to match the design system */
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    /* Pop do Cerrado: papel, tinta e cores de ipê, céu e terra */
+    --background: 39 100% 95%;
+    --foreground: 0 0% 8%;
 
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 0 0% 8%;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
+    --popover: 39 100% 95%;
+    --popover-foreground: 0 0% 8%;
 
-    --primary: 222.2 84% 4.9%;
-    --primary-foreground: 210 40% 98%;
+    --primary: 0 0% 8%;
+    --primary-foreground: 39 100% 95%;
 
-    --secondary: 210 40% 98%;
-    --secondary-foreground: 222.2 84% 4.9%;
+    --secondary: 39 70% 88%;
+    --secondary-foreground: 0 0% 8%;
 
-    --muted: 210 40% 98%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --muted: 39 50% 89%;
+    --muted-foreground: 30 10% 28%;
 
-    --accent: 210 40% 98%;
-    --accent-foreground: 222.2 84% 4.9%;
+    --accent: 44 100% 58%;
+    --accent-foreground: 0 0% 8%;
 
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
+    --border: 30 12% 72%;
+    --input: 0 0% 8%;
+    --ring: 199 76% 48%;
 
-    --radius: 0.5rem;
+    --terracota: 16 69% 42%;
+    --radius: 0.25rem;
 
-    --sidebar-background: 0 0% 98%;
+    --sidebar-background: 150 31% 18%;
 
-    --sidebar-foreground: 222.2 84% 4.9%;
+    --sidebar-foreground: 39 43% 93%;
 
-    --sidebar-primary: 222.2 84% 4.9%;
+    --sidebar-primary: 41 67% 55%;
 
-    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-primary-foreground: 40 12% 10%;
 
-    --sidebar-accent: 210 40% 98%;
+    --sidebar-accent: 150 25% 24%;
 
-    --sidebar-accent-foreground: 222.2 84% 4.9%;
+    --sidebar-accent-foreground: 39 43% 93%;
 
-    --sidebar-border: 214.3 31.8% 91.4%;
+    --sidebar-border: 150 25% 24%;
 
-    --sidebar-ring: 222.2 84% 4.9%;
+    --sidebar-ring: 41 67% 55%;
 
-    --chart-1: 34 100% 44%;
-    --chart-2: 189 100% 38%;
-    --chart-3: 209 100% 32%;
-    --chart-4: 42 100% 50%;
-    --chart-5: 33 100% 50%;
+    --chart-1: 16 69% 42%;
+    --chart-2: 150 31% 18%;
+    --chart-3: 41 67% 55%;
+    --chart-4: 40 10% 33%;
+    --chart-5: 40 38% 60%;
   }
 
   .dark {
@@ -106,6 +108,16 @@
     --chart-3: 43 100% 32%;
     --chart-4: 340 100% 50%;
     --chart-5: 10 100% 50%;
+  }
+
+  body {
+    @apply bg-background text-foreground font-serif antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply text-primary;
   }
 
   /* NEVER REMOVE THIS */
@@ -286,5 +298,139 @@
 
   .animate-spotlight {
     animation: spotlight 2s ease forwards;
+  }
+}
+
+/* Pop do Cerrado: estante do menu e botões */
+.lombada {
+  transition: translate 0.25s;
+}
+.lombada:hover,
+.lombada:focus-visible {
+  translate: 0 -10px;
+}
+/* A onda percorre a estante e se repete a cada 12 segundos */
+.lombada-onda {
+  animation: lombada-onda 12s ease-in-out infinite;
+}
+@keyframes lombada-onda {
+  0%,
+  12%,
+  100% {
+    transform: translateY(0);
+  }
+  6% {
+    transform: translateY(-12px);
+  }
+}
+.rotulo-pulsa {
+  animation: rotulo-pulsa 2.4s ease-in-out infinite;
+}
+@keyframes rotulo-pulsa {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 199, 39, 0.95);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgba(255, 199, 39, 0);
+  }
+}
+.botao-pop {
+  transition: transform 0.15s;
+}
+.botao-pop:hover {
+  transform: translate(3px, 3px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lombada,
+  .botao-pop {
+    transition: none;
+  }
+  .lombada-onda,
+  .rotulo-pulsa {
+    animation: none;
+  }
+}
+
+/* Pop do Cerrado: movimento (livros voando, rotativa, sóis) */
+.flutua {
+  animation: flutua 5s ease-in-out infinite;
+}
+@keyframes flutua {
+  0%,
+  100% {
+    transform: translateY(0) rotate(var(--r, 0deg));
+  }
+  50% {
+    transform: translateY(-14px) rotate(calc(var(--r, 0deg) + 3deg));
+  }
+}
+.asa-e,
+.asa-d {
+  transform-box: fill-box;
+  animation: bate-e 1.1s ease-in-out infinite;
+}
+.asa-e {
+  transform-origin: right center;
+}
+.asa-d {
+  transform-origin: left center;
+  animation-name: bate-d;
+}
+@keyframes bate-e {
+  50% {
+    transform: scaleX(0.45) skewY(-8deg);
+  }
+}
+@keyframes bate-d {
+  50% {
+    transform: scaleX(0.45) skewY(8deg);
+  }
+}
+.gira {
+  animation: gira 3s linear infinite;
+}
+.gira-lento {
+  animation: gira 24s linear infinite;
+}
+@keyframes gira {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.corre {
+  animation: corre 18s linear infinite;
+}
+.corre-rapido {
+  animation: corre 4s linear infinite;
+}
+@keyframes corre {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flutua,
+  .asa-e,
+  .asa-d,
+  .gira,
+  .gira-lento,
+  .corre,
+  .corre-rapido {
+    animation: none;
+  }
+}
+
+/* Revisão final: foco visível no teclado e rolagem suave para as âncoras */
+.botao-pop:focus-visible {
+  outline: 3px solid #1e9bd7;
+  outline-offset: 3px;
+}
+html {
+  scroll-behavior: smooth;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
 }
