@@ -784,9 +784,9 @@ cronAdd('apoJobsProcessar', '*/1 * * * *', function () {
     try {
       var palavras = obra.getInt('palavras') || 0
       var codigo =
-        palavras >= 120000
+        palavras > 120000
           ? 'parecer_acima_120k'
-          : palavras >= 60000
+          : palavras > 60000
             ? 'parecer_60k_120k'
             : 'parecer_ate_60k'
       try {
@@ -954,6 +954,23 @@ cronAdd('apoJobsProcessar', '*/1 * * * *', function () {
       // sobre o trecho truncado que vai ao modelo). Idempotente: grava só
       // quando difere, com auditoria antigo→novo.
       atualizarPalavras(app, obraId, textoInfo.textoCompleto || '', job.id)
+      // Métricas aproximadas da EXTRAÇÃO INTEGRAL; nunca do trecho enviado à IA.
+      // Não guardar o conteúdo nem tentar novamente se a extração falhar.
+      if (textoInfo.textoCompleto && !textoInfo.erro) {
+        try {
+          var metricas = app.findRecordsByFilter('metricas_obra', 'obra_id = {:id}', '-updated', 1, 0, { id: obraId })
+          var metrica = metricas.length ? metricas[0] : new Record(app.findCollectionByNameOrId('metricas_obra'))
+          var chars = textoInfo.textoCompleto.length
+          metrica.set('obra_id', obraId)
+          if (job.getString('arquivo')) metrica.set('arquivo_id', job.getString('arquivo'))
+          metrica.set('palavras', contarPalavras(textoInfo.textoCompleto))
+          metrica.set('caracteres_com_espacos', chars)
+          metrica.set('laudas', Math.ceil(chars / 1800))
+          // Páginas do livro dependem de projeto gráfico; o autor/editor as informa.
+          app.save(metrica)
+        } catch (_) { console.log('APO_ORCAMENTOS métricas integrais indisponíveis; usar informação conferida pelo autor.') }
+      }
+
       var tentativa = null
 
       if (textoInfo.erro || !textoInfo.texto) {
