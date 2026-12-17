@@ -11,6 +11,7 @@ migrate((app) => {
       { name: 'obra', type: 'relation', collectionId: obras.id, maxSelect: 1, required: true },
       { name: 'autor', type: 'relation', collectionId: users.id, maxSelect: 1, required: true },
       { name: 'editor', type: 'relation', collectionId: users.id, maxSelect: 1 },
+      { name: 'chave_aberta', type: 'text', max: 30 },
       { name: 'estado', type: 'select', values: ['solicitado','validado','ajustes','aceito','recusado'], maxSelect: 1, required: true },
       { name: 'revisao', type: 'number', onlyInt: true, min: 1, required: true },
       { name: 'estimativa', type: 'text', max: 45000, required: true },
@@ -21,8 +22,8 @@ migrate((app) => {
       { name: 'created', type: 'autodate', onCreate: true, onUpdate: false },
       { name: 'updated', type: 'autodate', onCreate: true, onUpdate: true },
     ],
-    indexes: ["CREATE UNIQUE INDEX idx_apo_orcamento_aberto ON apo_orcamentos (obra) WHERE estado IN ('solicitado','validado','ajustes')"],
   })
+  col.addIndex('idx_apo_orcamento_aberto', true, 'chave_aberta', "chave_aberta != ''")
   app.save(col)
   const catalogo = app.findCollectionByNameOrId('servicos')
   const adicionais = [

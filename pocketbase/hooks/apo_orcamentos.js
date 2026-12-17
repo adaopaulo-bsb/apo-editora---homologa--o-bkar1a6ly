@@ -116,7 +116,7 @@ routerAdd('POST', '/backend/v1/orcamentos/{id}/acao', function(e) {
         const abertos=listar(tx,'apo_orcamentos',"obra = {:id} && (estado = 'solicitado' || estado = 'validado' || estado = 'ajustes')",'',1,{id})
         if(abertos.length)falha('Já existe uma proposta em análise. Atualize o histórico.',409)
         const q=new Record(tx.findCollectionByNameOrId('apo_orcamentos'))
-        q.set('obra',id);q.set('autor',autor);q.set('estado','solicitado');q.set('revisao',1)
+        q.set('obra',id);q.set('autor',autor);q.set('chave_aberta',id);q.set('estado','solicitado');q.set('revisao',1)
         q.set('estimativa',JSON.stringify(plano));tx.save(q);avisarEquipe(tx,'Novo orçamento solicitado')
         resposta={message:'Solicitação registrada. Aguarde a validação da equipe.',id:q.id};return
       }
@@ -183,6 +183,7 @@ routerAdd('POST', '/backend/v1/orcamentos/{id}/acao', function(e) {
         })
       }
       if(d.acao==='ajustes'&&!observacao)falha('Descreva os ajustes desejados.')
+      if(d.acao!=='ajustes')q.set('chave_aberta','')
       q.set('estado',d.acao==='aceitar'?'aceito':d.acao==='ajustes'?'ajustes':'recusado')
       q.set('comentario',observacao);q.set('respondida_em',new Date().toISOString());q.set('revisao',q.getInt('revisao')+1);tx.save(q)
       avisarEquipe(tx,d.acao==='aceitar'?'Proposta aceita pelo autor':d.acao==='ajustes'?'Autor pediu ajustes no orçamento':'Proposta recusada pelo autor')
