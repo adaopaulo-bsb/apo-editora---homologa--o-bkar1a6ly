@@ -275,10 +275,15 @@ cronAdd('apoJobsProcessar', '*/1 * * * *', function () {
         try {
           fsys = app.newFilesystem()
           var chave = arquivoRec.baseFilesPath() + '/' + nome
-          reader = typeof fsys.getReader === 'function' ? fsys.getReader(chave) : fsys.getFile(chave)
+          reader =
+            typeof fsys.getReader === 'function' ? fsys.getReader(chave) : fsys.getFile(chave)
           md = toString(reader)
         } finally {
-          try { if (reader) reader.close() } finally { if (fsys) fsys.close() }
+          try {
+            if (reader) reader.close()
+          } finally {
+            if (fsys) fsys.close()
+          }
         }
       } else if (nome) {
         var conv = $documents.toMarkdown({ record: arquivoRec, field: 'arquivo' })
@@ -1332,4 +1337,3 @@ cronAdd('apoJobsProcessar', '*/1 * * * *', function () {
     )
   }
 })
-

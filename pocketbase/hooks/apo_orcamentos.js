@@ -97,10 +97,15 @@ routerAdd('POST', '/backend/v1/orcamentos/{id}/acao', function (e) {
           try {
             fsys = app.newFilesystem()
             const chave = arquivo.baseFilesPath() + '/' + nome
-            reader = typeof fsys.getReader === 'function' ? fsys.getReader(chave) : fsys.getFile(chave)
+            reader =
+              typeof fsys.getReader === 'function' ? fsys.getReader(chave) : fsys.getFile(chave)
             texto = toString(reader)
           } finally {
-            try { if (reader) reader.close() } finally { if (fsys) fsys.close() }
+            try {
+              if (reader) reader.close()
+            } finally {
+              if (fsys) fsys.close()
+            }
           }
         } else if (nome) {
           const conv = $documents.toMarkdown({ record: arquivo, field: 'arquivo' })
@@ -494,4 +499,3 @@ routerAdd('POST', '/backend/v1/orcamentos/{id}/acao', function (e) {
     })
   }
 })
-
