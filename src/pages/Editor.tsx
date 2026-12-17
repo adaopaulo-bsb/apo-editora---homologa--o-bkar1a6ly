@@ -60,7 +60,11 @@ export default function Editor() {
               filter: "status = 'ajustes_pedidos' || status = 'aguardando_autor'",
             })
             .catch(() => [] as Entrega[]),
-          pb.collection('apo_orcamentos').getFullList<{ obra: string; estado: string }>({ filter: "estado = 'solicitado' || estado = 'ajustes'" }),
+          pb
+            .collection('apo_orcamentos')
+            .getFullList<{ obra: string; estado: string }>({
+              filter: "estado = 'solicitado' || estado = 'ajustes'",
+            }),
         ])
         setObras(o)
         setEntregas(e)
@@ -96,26 +100,32 @@ export default function Editor() {
       cor: '#9FDDB9',
     },
   ]
-  const orcPendentes = new Set(orcamentos.map(q => q.obra))
-  const precisam = obras.filter((o) => o.estado === 'raio_x' || ajustes.has(o.id) || orcPendentes.has(o.id)).length
+  const orcPendentes = new Set(orcamentos.map((q) => q.obra))
+  const precisam = obras.filter(
+    (o) => o.estado === 'raio_x' || ajustes.has(o.id) || orcPendentes.has(o.id),
+  ).length
   const filtros = [
     ['todas', 'Todas'],
     ['orcamentos', 'Orçamentos pendentes (' + orcPendentes.size + ')'],
     ...ETAPAS.map((e) => [e.codigo, e.nome]),
     ['concluida', 'Concluídas'],
   ]
-  const visiveis = obras.filter((o) => filtro === 'todas' || (filtro === 'orcamentos' ? orcPendentes.has(o.id) : o.estado === filtro))
+  const visiveis = obras.filter(
+    (o) =>
+      filtro === 'todas' ||
+      (filtro === 'orcamentos' ? orcPendentes.has(o.id) : o.estado === filtro),
+  )
 
   const situacao = (o: ObraEditorial) =>
     orcPendentes.has(o.id)
       ? { t: 'Orçamento para validar', c: '#FFC727' }
       : ajustes.has(o.id)
-      ? { t: 'Autor pediu ajustes', c: '#F9C6DD' }
-      : aguardando.has(o.id)
-        ? { t: 'Esperando o autor', c: '#8FD0F0' }
-        : o.estado === 'raio_x'
-          ? { t: 'Raio-X para ler', c: '#FFC727' }
-          : { t: 'Em dia', c: '#9FDDB9' }
+        ? { t: 'Autor pediu ajustes', c: '#F9C6DD' }
+        : aguardando.has(o.id)
+          ? { t: 'Esperando o autor', c: '#8FD0F0' }
+          : o.estado === 'raio_x'
+            ? { t: 'Raio-X para ler', c: '#FFC727' }
+            : { t: 'Em dia', c: '#9FDDB9' }
 
   return (
     <section className="mx-auto max-w-6xl px-4 py-10 font-pop text-[#141414] sm:px-6">

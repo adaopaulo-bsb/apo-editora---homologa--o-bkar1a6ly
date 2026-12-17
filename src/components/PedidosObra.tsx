@@ -95,7 +95,11 @@ export default function PedidosObra({ obraId, pedidos, onMudou, onAviso, onErro 
   function escolher(id: string) {
     setServicoId(id)
     const s = servicos?.find((x) => x.id === id)
-    setPreco(s && ['fixo', 'obra', 'pacote'].includes(s.unidade || '') && (s.preco_centavos || 0) > 0 ? emReais(s.preco_centavos) : '')
+    setPreco(
+      s && ['fixo', 'obra', 'pacote'].includes(s.unidade || '') && (s.preco_centavos || 0) > 0
+        ? emReais(s.preco_centavos)
+        : '',
+    )
     setPrazo(s?.prazo_dias_uteis ? String(s.prazo_dias_uteis) : '')
   }
 
@@ -103,7 +107,8 @@ export default function PedidosObra({ obraId, pedidos, onMudou, onAviso, onErro 
     e.preventDefault()
     const centavos = centavosDe(preco)
     if (!servicoId) return onErro('Escolha o serviço.')
-    if (centavos === null || centavos <= 0) return onErro('Informe o valor em reais, por exemplo 350,00.')
+    if (centavos === null || centavos <= 0)
+      return onErro('Informe o valor em reais, por exemplo 350,00.')
     onErro('')
     setSalvando(true)
     try {
@@ -244,7 +249,9 @@ export default function PedidosObra({ obraId, pedidos, onMudou, onAviso, onErro 
             </select>
           </label>
           <p className="text-xs">
-            Registro manual de serviço já negociado. Informe o valor TOTAL (quantidade × preço por unidade), não o valor unitário. Prefira a proposta comercial acima; marque aprovado somente com aceite comprovado do autor.
+            Registro manual de serviço já negociado. Informe o valor TOTAL (quantidade × preço por
+            unidade), não o valor unitário. Prefira a proposta comercial acima; marque aprovado
+            somente com aceite comprovado do autor.
           </p>
           <div className="flex flex-wrap gap-2">
             <button type="submit" disabled={salvando} className={botao}>

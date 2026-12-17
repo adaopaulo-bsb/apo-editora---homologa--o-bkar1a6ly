@@ -245,7 +245,11 @@ cronAdd('apoJobsProcessar', '*/1 * * * *', function () {
         arquivoRec = app.findRecordById('arquivos', arquivoId)
       } catch (_) {}
     }
-    if (arquivoRec && (arquivoRec.getString('obra') !== obraId || arquivoRec.getString('tipo') !== 'manuscrito')) arquivoRec = null
+    if (
+      arquivoRec &&
+      (arquivoRec.getString('obra') !== obraId || arquivoRec.getString('tipo') !== 'manuscrito')
+    )
+      arquivoRec = null
     if (!arquivoRec) {
       try {
         var lista = app.findRecordsByFilter(
@@ -946,8 +950,17 @@ cronAdd('apoJobsProcessar', '*/1 * * * *', function () {
       // Não guardar o conteúdo nem tentar novamente se a extração falhar.
       if (textoInfo.textoCompleto && !textoInfo.erro) {
         try {
-          var metricas = app.findRecordsByFilter('metricas_obra', 'obra_id = {:id} && arquivo_id = {:arquivo}', '-updated', 1, 0, { id: obraId, arquivo: textoInfo.arquivoId })
-          var metrica = metricas.length ? metricas[0] : new Record(app.findCollectionByNameOrId('metricas_obra'))
+          var metricas = app.findRecordsByFilter(
+            'metricas_obra',
+            'obra_id = {:id} && arquivo_id = {:arquivo}',
+            '-updated',
+            1,
+            0,
+            { id: obraId, arquivo: textoInfo.arquivoId },
+          )
+          var metrica = metricas.length
+            ? metricas[0]
+            : new Record(app.findCollectionByNameOrId('metricas_obra'))
           var chars = textoInfo.textoCompleto.length
           metrica.set('obra_id', obraId)
           metrica.set('arquivo_id', textoInfo.arquivoId)
@@ -956,7 +969,11 @@ cronAdd('apoJobsProcessar', '*/1 * * * *', function () {
           metrica.set('laudas', Math.ceil(chars / 1800))
           // Páginas do livro dependem de projeto gráfico; o autor/editor as informa.
           app.save(metrica)
-        } catch (_) { console.log('APO_ORCAMENTOS métricas integrais indisponíveis; usar informação conferida pelo autor.') }
+        } catch (_) {
+          console.log(
+            'APO_ORCAMENTOS métricas integrais indisponíveis; usar informação conferida pelo autor.',
+          )
+        }
       }
 
       // Atalho: modo simulado ligado na config ⇒ direto ao simulado.

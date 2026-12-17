@@ -225,11 +225,16 @@ onRecordAfterCreateSuccess(
           mail.set('destinatario', autorUserId)
           mail.set('evento', 'raio_x_pronto')
           mail.set('assunto', '[HOMOLOGAÇÃO] Seu Raio-X está pronto')
-          mail.set('corpo', 'Consulte o diagnóstico gratuito e simule os serviços editoriais. A proposta depende da validação da equipe; nenhuma cobrança automática.')
+          mail.set(
+            'corpo',
+            'Consulte o diagnóstico gratuito e simule os serviços editoriais. A proposta depende da validação da equipe; nenhuma cobrança automática.',
+          )
           mail.set('caminho', '/minha-area/obra/' + obraId + '#orcamento-comercial')
           mail.set('chave', 'raiox:' + rx.id)
           app.save(mail)
-        } catch (_) { resultadoEmail = 'captura_falhou_ou_duplicada' }
+        } catch (_) {
+          resultadoEmail = 'captura_falhou_ou_duplicada'
+        }
         registrarAuditoria(
           app,
           'raio_x=' + rx.id + ' obra=' + obraId + ' email=' + resultadoEmail,
@@ -272,4 +277,3 @@ onRecordAfterCreateSuccess(
   'recados',
   'raio_x',
 )
-
