@@ -134,7 +134,7 @@ export default function Orcamento({ children }: { children: ReactNode }) {
               Exemplo: obra de 170 laudas e 160 páginas, com revisão e copydesk (nível 2)
             </p>
             <p className="mt-1 text-[#141414]">
-              Total estimado, sem impressão: R$ 4.970 a R$ 9.710, em 21 a 40 dias úteis.
+              Total estimado com miolo, capa e ISBN/ficha, sem impressão: R$ 4.770 a R$ 9.380, já com o abatimento do parecer no pacote completo. Prazos são confirmados pelo editor.
             </p>
           </div>
           <p className="text-sm text-muted-foreground">

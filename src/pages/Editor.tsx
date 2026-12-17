@@ -40,6 +40,7 @@ export function SemAcesso() {
 export default function Editor() {
   const [obras, setObras] = useState<ObraEditorial[]>([])
   const [entregas, setEntregas] = useState<Entrega[]>([])
+  const [orcamentos, setOrcamentos] = useState<{ obra: string; estado: string }[]>([])
   const [filtro, setFiltro] = useState('todas')
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState('')
@@ -49,7 +50,7 @@ export default function Editor() {
     if (!pode) return
     ;(async () => {
       try {
-        const [o, e] = await Promise.all([
+        const [o, e, q] = await Promise.all([
           pb
             .collection('obras')
             .getFullList<ObraEditorial>({ sort: '-updated', expand: 'autor_id' }),
@@ -59,9 +60,11 @@ export default function Editor() {
               filter: "status = 'ajustes_pedidos' || status = 'aguardando_autor'",
             })
             .catch(() => [] as Entrega[]),
+          pb.collection('apo_orcamentos').getFullList<{ obra: string; estado: string }>({ filter: "estado = 'solicitado' || estado = 'ajustes'" }),
         ])
         setObras(o)
         setEntregas(e)
+        setOrcamentos(q)
       } catch (err) {
         setErro(getErrorMessage(err))
       } finally {
@@ -93,16 +96,20 @@ export default function Editor() {
       cor: '#9FDDB9',
     },
   ]
-  const precisam = obras.filter((o) => o.estado === 'raio_x' || ajustes.has(o.id)).length
+  const orcPendentes = new Set(orcamentos.map(q => q.obra))
+  const precisam = obras.filter((o) => o.estado === 'raio_x' || ajustes.has(o.id) || orcPendentes.has(o.id)).length
   const filtros = [
     ['todas', 'Todas'],
+    ['orcamentos', 'Orçamentos pendentes (' + orcPendentes.size + ')'],
     ...ETAPAS.map((e) => [e.codigo, e.nome]),
     ['concluida', 'Concluídas'],
   ]
-  const visiveis = obras.filter((o) => filtro === 'todas' || o.estado === filtro)
+  const visiveis = obras.filter((o) => filtro === 'todas' || (filtro === 'orcamentos' ? orcPendentes.has(o.id) : o.estado === filtro))
 
   const situacao = (o: ObraEditorial) =>
-    ajustes.has(o.id)
+    orcPendentes.has(o.id)
+      ? { t: 'Orçamento para validar', c: '#FFC727' }
+      : ajustes.has(o.id)
       ? { t: 'Autor pediu ajustes', c: '#F9C6DD' }
       : aguardando.has(o.id)
         ? { t: 'Esperando o autor', c: '#8FD0F0' }

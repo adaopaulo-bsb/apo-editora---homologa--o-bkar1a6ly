@@ -1,6 +1,7 @@
 /* Minha área: acompanhamento de uma obra pelo autor (aprovações, etapas, arquivos e recados) */
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import OrcamentoComercial from '@/components/OrcamentoComercial'
 import pb from '@/lib/pocketbase/client'
 import ApoAudio from '@/components/ApoAudio'
 import { getErrorMessage } from '@/lib/pocketbase/errors'
@@ -213,6 +214,7 @@ export default function ObraAutor() {
         </h1>
       </div>
 
+      <OrcamentoComercial key={id} obraId={id} onMudou={carregar} />
       <ApoAudio key={id} obraId={id} />
 
       {pendentes.map((e) => (

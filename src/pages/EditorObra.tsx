@@ -1,6 +1,7 @@
 /* Área do editor: ficha de uma obra (etapas, entregas, recados, orçamento, Raio-X e manuscrito) */
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import OrcamentoComercial from '@/components/OrcamentoComercial'
 import pb from '@/lib/pocketbase/client'
 import ApoAudio from '@/components/ApoAudio'
 import { getErrorMessage } from '@/lib/pocketbase/errors'
@@ -525,6 +526,7 @@ export default function EditorObra() {
             <h2 id="t-orc" className="text-[26px] font-extrabold">
               Orçamento
             </h2>
+            <OrcamentoComercial key={id} obraId={id} editorial onMudou={carregar} />
             <PedidosObra
               obraId={id}
               pedidos={pedidos}

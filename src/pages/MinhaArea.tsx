@@ -364,7 +364,7 @@ export default function MinhaArea() {
                   to={`/minha-area/obra/${o.id}`}
                   className="botao-pop mt-5 flex min-h-[54px] items-center justify-between gap-3 rounded-[6px_28px_6px_28px] border-[3px] border-[#141414] bg-[#FFC727] px-5 font-pop text-lg font-extrabold text-[#141414] shadow-[5px_5px_0_#141414]"
                 >
-                  Acompanhar a obra
+                  Orçamentos e acompanhamento
                   <Seta />
                 </Link>
                 <FalarComEditor>
@@ -372,7 +372,7 @@ export default function MinhaArea() {
                     type="button"
                     className="botao-pop mt-5 inline-flex min-h-[52px] items-center gap-3 rounded-[28px_6px_28px_6px] border-[3px] border-[#141414] bg-[#FFF6E5] px-5 font-pop text-base font-bold text-[#141414] shadow-[5px_5px_0_#EC3D8A]"
                   >
-                    Pedir um parecer editorial
+                    Falar com um editor
                     <Seta />
                   </button>
                 </FalarComEditor>
