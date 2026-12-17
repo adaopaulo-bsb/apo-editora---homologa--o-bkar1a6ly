@@ -47,7 +47,8 @@ routerAdd('POST', '/backend/v1/orcamentos/{id}/acao', function(e) {
           let fsys,reader
           try {
             etapa='filesystem';fsys=app.newFilesystem()
-            etapa='reader';reader=fsys.getReader(arquivo.baseFilesPath()+'/'+nome)
+            etapa='reader';const chave=arquivo.baseFilesPath()+'/'+nome
+            reader=typeof fsys.getReader==='function'?fsys.getReader(chave):fsys.getFile(chave)
             etapa='leitura';texto=toString(reader)
             etapa='fechamento'
           } finally {
