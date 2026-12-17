@@ -89,8 +89,24 @@ routerAdd('POST', '/backend/v1/orcamentos/{id}/acao', function (e) {
     // Sem IA, sem rede e sem guardar o texto. Falha explícita, nunca assume 60 mil.
     if (arquivo && (!ultimo || !ultimo.getInt('caracteres_com_espacos'))) {
       try {
-        const conv = $documents.toMarkdown({ record: arquivo, field: 'arquivo' })
-        const texto = String((conv && conv.markdown) || '')
+        const nome = arquivo.getString('arquivo')
+        let texto = ''
+        if (/\.txt$/i.test(nome)) {
+          // TXT: leitura integral, independente do conversor Skip.
+          let fsys, reader
+          try {
+            fsys = app.newFilesystem()
+            const chave = arquivo.baseFilesPath() + '/' + nome
+            reader = typeof fsys.getReader === 'function' ? fsys.getReader(chave) : fsys.getFile(chave)
+            texto = toString(reader)
+          } finally {
+            try { if (reader) reader.close() } finally { if (fsys) fsys.close() }
+          }
+        } else if (nome) {
+          const conv = $documents.toMarkdown({ record: arquivo, field: 'arquivo' })
+          texto = typeof conv === 'string' ? conv : String((conv && conv.markdown) || '')
+        }
+        texto = String(texto).replace(/^\uFEFF/, '')
         const palavras = texto.split(/\s+/).filter((w) => /[a-zA-Z0-9\u0080-\uffff]/.test(w)).length
         if (texto.trim() && palavras) {
           ultimo = ultimo || new Record(app.findCollectionByNameOrId('metricas_obra'))
@@ -478,3 +494,4 @@ routerAdd('POST', '/backend/v1/orcamentos/{id}/acao', function (e) {
     })
   }
 })
+

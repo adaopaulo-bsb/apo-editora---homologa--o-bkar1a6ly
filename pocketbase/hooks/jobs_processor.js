@@ -268,8 +268,23 @@ cronAdd('apoJobsProcessar', '*/1 * * * *', function () {
     }
     try {
       info.arquivoId = arquivoRec.id
-      var conv = $documents.toMarkdown({ record: arquivoRec, field: 'arquivo' })
-      var md = String(conv && conv.markdown ? conv.markdown : '')
+      var nome = arquivoRec.getString('arquivo')
+      var md = ''
+      if (/\.txt$/i.test(nome)) {
+        var fsys, reader
+        try {
+          fsys = app.newFilesystem()
+          var chave = arquivoRec.baseFilesPath() + '/' + nome
+          reader = typeof fsys.getReader === 'function' ? fsys.getReader(chave) : fsys.getFile(chave)
+          md = toString(reader)
+        } finally {
+          try { if (reader) reader.close() } finally { if (fsys) fsys.close() }
+        }
+      } else if (nome) {
+        var conv = $documents.toMarkdown({ record: arquivoRec, field: 'arquivo' })
+        md = typeof conv === 'string' ? conv : String(conv && conv.markdown ? conv.markdown : '')
+      }
+      md = String(md).replace(/^\uFEFF/, '')
       // TEXTO COMPLETO: obras.palavras é contado sobre o manuscrito INTEIRO
       // (textoCompleto), nunca sobre o trecho truncado que vai ao modelo
       // (limite raio_x_limite_caracteres, ~60 mil). O trecho segue usado
@@ -1317,3 +1332,4 @@ cronAdd('apoJobsProcessar', '*/1 * * * *', function () {
     )
   }
 })
+
