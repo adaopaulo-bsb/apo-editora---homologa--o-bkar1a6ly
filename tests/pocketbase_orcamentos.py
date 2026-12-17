@@ -99,7 +99,21 @@ def run(tmp):
             new_ctx=action(author,"contexto")["contexto"]
             assert not new_ctx["medicaoAutomatica"] and new_ctx["caracteres"]==0 and new_ctx["arquivo"]==new_file,new_ctx
             assert req(coll("notificacoes"),token=other)["totalItems"]==0
-            print("PASS: cálculo, cotação, validação, isolamento, revisão, aceite transacional, pedidos e notificações.")
+            # Um upload real, não métricas pré-preenchidas; acima do limite do Raio-X.
+            texto=("Maré calma e céu azul.\n"*4000)+"Fim do manuscrito."
+            boundary="APO-fixture-boundary"
+            parts=[]
+            for key,value in {"obra":obra,"tipo":"manuscrito"}.items():
+                parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n{value}\r\n'.encode())
+            parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="arquivo"; filename="integral.txt"\r\nContent-Type: text/plain\r\n\r\n'.encode()+texto.encode()+b"\r\n")
+            parts.append(f'--{boundary}--\r\n'.encode())
+            upload=urllib.request.Request(base+coll("arquivos"),b"".join(parts),{"Authorization":admin,"Content-Type":"multipart/form-data; boundary="+boundary},method="POST")
+            with OPENER.open(upload,timeout=8) as response: uploaded=json.loads(response.read())
+            ctx=action(author,"contexto")["contexto"]
+            assert ctx["arquivo"]==uploaded["id"] and ctx["medicaoAutomatica"],ctx
+            assert ctx["caracteres"]==len(texto) and ctx["palavras"]==len(texto.split()),ctx
+            assert req(coll("metricas_obra"),token=admin)["totalItems"]==2
+            print("PASS: cálculo, cotação, validação, isolamento, revisão, aceite transacional, pedidos, notificações e leitura integral de TXT.")
         except Exception:
             log.flush(); log.seek(0); print(log.read()[-10000:]); raise
         finally:
