@@ -74,3 +74,27 @@ test('extrator do job preserva texto integral antes do corte inclusive em simula
  const etapa=src.slice(src.indexOf("if (etapa === 'analisar')"))
  assert.ok(etapa.indexOf('metrica.set(')<etapa.indexOf('if (modoSimulado(app))'))
 })
+
+
+test('TXT nativo: os dois caminhos leem o arquivo inteiro e fecham recursos; regressão após sincronização',()=>{
+ const texto='Maré calma e céu azul.\n'.repeat(4000)
+ const arq={id:'manuscrito',baseFilesPath:()=> 'arquivos/manuscrito',getString:k=>({obra:'obra',tipo:'manuscrito',arquivo:'integral.txt'})[k]||''}
+ const obra={id:'obra'}
+ for(const metodo of ['getReader','getFile']){
+  let fechados=0, salvo=null
+  const reader={close:()=>fechados++}
+  const fsys={[metodo]:key=>{assert.equal(key,'arquivos/manuscrito/integral.txt');return reader},close:()=>fechados++}
+  const app={newFilesystem:()=>fsys,findRecordById:()=>arq,findCollectionByNameOrId:()=>({}),save:r=>{salvo=r}}
+  const globals={toString:r=>{assert.equal(r,reader);return texto},$documents:{toMarkdown:()=>{throw Error('TXT não deve usar conversor')}},Record:class{constructor(){this.values={}}set(k,v){this.values[k]=v}getInt(k){return this.values[k]||0}}}
+  const js=fs.readFileSync('pocketbase/hooks/jobs_processor.js','utf8')
+  const a=js.indexOf('  function carregarTexto('),b=js.indexOf('  // Contagem de palavras',a)
+  const job=vm.runInNewContext(`const LIMITE_CARACTERES_PADRAO=60000;const configValor=()=>'';const cortarPorCapitulo=(s,n)=>s.slice(0,n);const resumoErro=String;${js.slice(a,b)};carregarTexto`,globals)
+  const resultado=job(app,{getString:()=>arq.id},obra.id)
+  assert.equal(resultado.textoCompleto,texto);assert.equal(resultado.texto.length,60000);assert.equal(fechados,2)
+  const i=source.indexOf('  function dadosObra('),f=source.indexOf('  // Motor puro:',i)
+  const dados=vm.runInNewContext(`const listar=(app,col)=>col==='arquivos'?[arq]:[]; ${source.slice(i,f)};dadosObra`,{...globals,arq})
+  const ctx=dados(app,obra)
+  assert.equal(ctx.medicaoAutomatica,true);assert.equal(ctx.caracteres,texto.length)
+  assert.equal(salvo.values.laudas,Math.ceil(texto.length/1800));assert.equal(fechados,4)
+ }
+})
