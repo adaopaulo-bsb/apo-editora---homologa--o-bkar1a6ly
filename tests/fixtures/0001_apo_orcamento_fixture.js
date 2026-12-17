@@ -12,8 +12,10 @@ migrate(app=>{
  const criar=(name,fields,rules={})=>{const c=new Collection({name,type:'base',fields:[...fields,...auto],...rules});app.save(c);return c}
  const autores=criar('autores',[rel('usuario',users,true)])
  const obras=criar('obras',[txt('titulo'),rel('autor_id',users),rel('autor',autores),num('palavras'),bool('exclusao_logica')])
- criar('raio_x',[rel('obra',obras,true),num('nota_prontidao')])
- criar('metricas_obra',[rel('obra_id',obras,true),num('palavras'),num('caracteres_com_espacos'),num('paginas_estimadas')])
+ const arquivos=criar('arquivos',[rel('obra',obras,true),txt('tipo')])
+ criar('raio_x',[rel('obra',obras,true),num('nota_prontidao'),txt('status')])
+ criar('auditoria',[txt('acao'),txt('resultado'),txt('detalhe')])
+ criar('metricas_obra',[rel('obra_id',obras,true),rel('arquivo_id',arquivos),num('laudas'),num('palavras'),num('caracteres_com_espacos'),num('paginas_estimadas')])
  const serv=criar('servicos',[txt('codigo'),txt('nome'),txt('unidade'),txt('descricao'),num('camada'),num('preco_centavos'),num('prazo_dias_uteis'),bool('ativo')])
  const prec=criar('tabela_precos',[txt('servico_codigo'),txt('unidade'),num('preco_min_centavos'),num('preco_max_centavos'),date('vigente_de'),date('vigente_ate'),bool('ativo')])
  const prazo=criar('tabela_prazos',[txt('servico_codigo'),num('prazo_min_dias_uteis'),num('prazo_max_dias_uteis'),date('vigente_de'),date('vigente_ate'),bool('ativo')])

@@ -245,6 +245,7 @@ cronAdd('apoJobsProcessar', '*/1 * * * *', function () {
         arquivoRec = app.findRecordById('arquivos', arquivoId)
       } catch (_) {}
     }
+    if (arquivoRec && (arquivoRec.getString('obra') !== obraId || arquivoRec.getString('tipo') !== 'manuscrito')) arquivoRec = null
     if (!arquivoRec) {
       try {
         var lista = app.findRecordsByFilter(
@@ -262,6 +263,7 @@ cronAdd('apoJobsProcessar', '*/1 * * * *', function () {
       return info
     }
     try {
+      info.arquivoId = arquivoRec.id
       var conv = $documents.toMarkdown({ record: arquivoRec, field: 'arquivo' })
       var md = String(conv && conv.markdown ? conv.markdown : '')
       // TEXTO COMPLETO: obras.palavras é contado sobre o manuscrito INTEIRO
@@ -934,6 +936,29 @@ cronAdd('apoJobsProcessar', '*/1 * * * *', function () {
     if (etapa === 'analisar') {
       var alvo2 = app.findRecordById('obras', obraId)
 
+      // Cadeia: Anthropic direto → gateway nativo → simulado.
+      var textoInfo = carregarTexto(app, job, obraId)
+      // obras.palavras: contado sobre o TEXTO COMPLETO do manuscrito (nunca
+      // sobre o trecho truncado que vai ao modelo). Idempotente: grava só
+      // quando difere, com auditoria antigo→novo.
+      atualizarPalavras(app, obraId, textoInfo.textoCompleto || '', job.id)
+      // Métricas aproximadas da EXTRAÇÃO INTEGRAL; nunca do trecho enviado à IA.
+      // Não guardar o conteúdo nem tentar novamente se a extração falhar.
+      if (textoInfo.textoCompleto && !textoInfo.erro) {
+        try {
+          var metricas = app.findRecordsByFilter('metricas_obra', 'obra_id = {:id} && arquivo_id = {:arquivo}', '-updated', 1, 0, { id: obraId, arquivo: textoInfo.arquivoId })
+          var metrica = metricas.length ? metricas[0] : new Record(app.findCollectionByNameOrId('metricas_obra'))
+          var chars = textoInfo.textoCompleto.length
+          metrica.set('obra_id', obraId)
+          metrica.set('arquivo_id', textoInfo.arquivoId)
+          metrica.set('palavras', contarPalavras(textoInfo.textoCompleto))
+          metrica.set('caracteres_com_espacos', chars)
+          metrica.set('laudas', Math.ceil(chars / 1800))
+          // Páginas do livro dependem de projeto gráfico; o autor/editor as informa.
+          app.save(metrica)
+        } catch (_) { console.log('APO_ORCAMENTOS métricas integrais indisponíveis; usar informação conferida pelo autor.') }
+      }
+
       // Atalho: modo simulado ligado na config ⇒ direto ao simulado.
       if (modoSimulado(app)) {
         var resSim = resultadoSimulado(app, alvo2)
@@ -946,29 +971,6 @@ cronAdd('apoJobsProcessar', '*/1 * * * *', function () {
           'job=' + job.id + ' obra=' + obraId + ' origem=simulado motivo=ia_simulada_config',
         )
         return true
-      }
-
-      // Cadeia: Anthropic direto → gateway nativo → simulado.
-      var textoInfo = carregarTexto(app, job, obraId)
-      // obras.palavras: contado sobre o TEXTO COMPLETO do manuscrito (nunca
-      // sobre o trecho truncado que vai ao modelo). Idempotente: grava só
-      // quando difere, com auditoria antigo→novo.
-      atualizarPalavras(app, obraId, textoInfo.textoCompleto || '', job.id)
-      // Métricas aproximadas da EXTRAÇÃO INTEGRAL; nunca do trecho enviado à IA.
-      // Não guardar o conteúdo nem tentar novamente se a extração falhar.
-      if (textoInfo.textoCompleto && !textoInfo.erro) {
-        try {
-          var metricas = app.findRecordsByFilter('metricas_obra', 'obra_id = {:id}', '-updated', 1, 0, { id: obraId })
-          var metrica = metricas.length ? metricas[0] : new Record(app.findCollectionByNameOrId('metricas_obra'))
-          var chars = textoInfo.textoCompleto.length
-          metrica.set('obra_id', obraId)
-          if (job.getString('arquivo')) metrica.set('arquivo_id', job.getString('arquivo'))
-          metrica.set('palavras', contarPalavras(textoInfo.textoCompleto))
-          metrica.set('caracteres_com_espacos', chars)
-          metrica.set('laudas', Math.ceil(chars / 1800))
-          // Páginas do livro dependem de projeto gráfico; o autor/editor as informa.
-          app.save(metrica)
-        } catch (_) { console.log('APO_ORCAMENTOS métricas integrais indisponíveis; usar informação conferida pelo autor.') }
       }
 
       var tentativa = null

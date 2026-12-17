@@ -11,6 +11,8 @@ def run(tmp):
     shutil.copy(ROOT/"pocketbase/hooks/apo_orcamentos.js",hooks/"apo_orcamentos.pb.js")
     shutil.copy(ROOT/"tests/fixtures/0001_apo_orcamento_fixture.js",migrations)
     shutil.copy(ROOT/"pocketbase/migrations/0037_apo_orcamento_comercial.js",migrations)
+    shutil.copy(ROOT/"pocketbase/migrations/0038_apo_email_hml.js",migrations)
+    shutil.copy(ROOT/"pocketbase/hooks/avisos_autor.js",hooks/"avisos_autor.pb.js")
     args=[str(PB),"--dir="+str(tmp/"data"),"--hooksDir="+str(hooks),"--migrationsDir="+str(migrations)]
     subprocess.run(args+["migrate","up"],env=ENV,check=True)
     subprocess.run(args+["superuser","upsert","fixture@example.invalid",PASSWORD],env=ENV,check=True)
@@ -47,17 +49,18 @@ def run(tmp):
             _,other=user("other","autor")
             _,unverified=user("unverified","editor",False)
             obra=req(coll("obras"),"POST",{"titulo":"Fictícia","autor_id":author_id,"palavras":50000},admin)["id"]
-            req(coll("raio_x"),"POST",{"obra":obra,"nota_prontidao":65},admin)
-            req(coll("metricas_obra"),"POST",{"obra_id":obra,"palavras":50000,"caracteres_com_espacos":306000,"paginas_estimadas":160},admin)
+            arquivo=req(coll("arquivos"),"POST",{"obra":obra,"tipo":"manuscrito"},admin)["id"]
+            req(coll("raio_x"),"POST",{"obra":obra,"nota_prontidao":65,"status":"pronto"},admin)
+            req(coll("metricas_obra"),"POST",{"obra_id":obra,"arquivo_id":arquivo,"palavras":50000,"caracteres_com_espacos":306000,"paginas_estimadas":160},admin)
             endpoint="/backend/v1/orcamentos/"+obra+"/acao"
             def action(token,acao,expected=(200,),**kw):return req(endpoint,"POST",{"acao":acao,**kw},token,expected)
-            ctx=action(author,"contexto")["contexto"];assert ctx["caracteres"]==306000
+            ctx=action(author,"contexto")["contexto"];assert ctx["caracteres"]==306000 and ctx["medicaoAutomatica"]
             action(other,"contexto",(404,));action(unverified,"contexto",(403,));action(None,"contexto",(403,))
             argsq={"palavras":50000,"caracteres":306000,"paginas":160,"exemplares":100,"servicos":["parecer","preparacao_nivel_2","diagramacao","capa","isbn_ficha","impressao"]}
             plano=action(author,"simular",**argsq)["plano"]
             assert (plano["minimo"],plano["maximo"],plano["pendentes"])==(477000,938000,1),plano
             assert req(coll("pedidos"),token=admin)["totalItems"]==0
-            action(author,"simular",(400,),**{**argsq,"caracteres":0})
+            assert action(author,"simular",**{**argsq,"caracteres":0,"palavras":1})["plano"]==plano
             action(editor,"solicitar",(403,),**argsq)
             qid=action(author,"solicitar",**argsq)["id"]
             action(author,"solicitar",(409,),**argsq)
@@ -86,7 +89,15 @@ def run(tmp):
             assert all(p["estado"]=="aprovado" and p["status"]=="aceito" for p in pedidos)
             assert sum(p["preco_centavos"] for p in pedidos)==527000
             assert req(coll("pedido_itens"),token=admin)["totalItems"]==len(itens)
-            assert req(coll("notificacoes"),token=author)["totalItems"]==2
+            assert req(coll("notificacoes"),token=author)["totalItems"]==3
+            mails=req(coll("apo_emails_hml"),token=editor)["items"]
+            assert len(mails)==3 and all(m["destinatario"]==author_id and m["caminho"]=="/minha-area/obra/"+obra+"#orcamento-comercial" for m in mails),mails
+            assert {m["evento"] for m in mails}=={"raio_x_pronto","orcamento_validado"}
+            assert req(coll("apo_emails_hml"),token=author)["totalItems"]==0
+            req(coll("apo_emails_hml"),"POST",{},editor,expected=(400,403,404))
+            new_file=req(coll("arquivos"),"POST",{"obra":obra,"tipo":"manuscrito"},admin)["id"]
+            new_ctx=action(author,"contexto")["contexto"]
+            assert not new_ctx["medicaoAutomatica"] and new_ctx["caracteres"]==0 and new_ctx["arquivo"]==new_file,new_ctx
             assert req(coll("notificacoes"),token=other)["totalItems"]==0
             print("PASS: cálculo, cotação, validação, isolamento, revisão, aceite transacional, pedidos e notificações.")
         except Exception:

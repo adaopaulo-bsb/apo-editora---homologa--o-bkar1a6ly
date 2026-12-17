@@ -4,10 +4,10 @@ import { getErrorMessage } from '@/lib/pocketbase/errors'
 
 type Servico = { id: string; codigo: string; nome: string; unidade: string; cotacao: boolean; min: number | null; max: number | null; prazoMin: number; prazoMax: number }
 type Item = Servico & { quantidade: number; subtotalMin: number | null; subtotalMax: number | null }
-type Plano = { palavras: number; caracteres: number; laudas: number; paginas: number; exemplares: number; itens: Item[]; minimo: number; maximo: number; abate: boolean; pendentes: number }
+type Plano = { medicaoAutomatica?: boolean; palavras: number; caracteres: number; laudas: number; paginas: number; exemplares: number; itens: Item[]; minimo: number; maximo: number; abate: boolean; pendentes: number }
 type Proposta = { itens: (Item & { valor: number; prazo: number })[]; total: number; abatimento: number; observacao: string }
 type Registro = { id: string; estado: string; revisao: number; estimativa: string; proposta?: string; comentario?: string; validade?: string }
-type Contexto = { palavras: number; caracteres: number; paginas: number; nota: number | null; raioX: string; contratados: string[]; nivelSugerido: number }
+type Contexto = { medicaoAutomatica: boolean; palavras: number; caracteres: number; paginas: number; nota: number | null; raioX: string; contratados: string[]; nivelSugerido: number }
 const rotulos: Record<string,string> = { solicitado: 'Em validação editorial', validado: 'Aguardando o autor', ajustes: 'Ajustes solicitados', aceito: 'Aceito pelo autor', recusado: 'Recusado' }
 const moeda = (n: number) => (n/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
 const campo = 'w-full rounded-[4px_14px_4px_14px] border-2 border-[#141414] bg-white px-3 py-2 text-base'
@@ -20,7 +20,7 @@ const readJson = <T,>(s?: string): T | null => { try { return s ? JSON.parse(s) 
 function Estimativa({ plano }: { plano: Plano }) {
   return <div className="space-y-2 rounded-[4px_18px_4px_18px] border-2 border-[#141414] bg-white p-3">
     <p className="font-extrabold">Estimativa preliminar — não é proposta de contratação</p>
-    <p className="text-sm">Cadastro e Raio-X gratuito: {moeda(0)}. {plano.laudas} laudas de 1.800 caracteres, calculadas sobre o tamanho informado.</p>
+    <p className="text-sm">Cadastro e Raio-X gratuito: {moeda(0)}. {plano.laudas} laudas de 1.800 caracteres, {plano.medicaoAutomatica?'calculadas sobre a extração integral do manuscrito.':'calculadas sobre o tamanho informado, sujeito à conferência.'}</p>
     <ul className="divide-y divide-dashed divide-[#141414]/30">
       {plano.itens.map(i=><li key={i.codigo} className="flex flex-wrap justify-between gap-2 py-2 text-sm">
         <span>{i.nome} · {i.quantidade} {i.unidade}</span>
@@ -133,9 +133,9 @@ export default function OrcamentoComercial({ obraId, editorial=false, onMudou }:
     {carregando&&<p>Carregando orçamento…</p>}
     {!editorial&&ctx?.raioX&&!aberto&&<div className="space-y-3">
       <p>Escolha os serviços que deseja. O cálculo usa as faixas de referência da editora; a equipe confere o manuscrito e fecha a proposta. Nenhuma cobrança nesta etapa.</p>
-      <p className="text-sm">Valores de extensão devem corresponder ao manuscrito completo. A extração automática, quando disponível, é aproximada; confira os dados. Não use somente o trecho do Raio-X.</p>
+      <p className="text-sm">{ctx.medicaoAutomatica?'Extensão calculada automaticamente sobre o manuscrito integral. A equipe conferirá a extração antes da contratação.':'Não foi possível medir automaticamente o manuscrito. Informe a extensão integral, que será conferida pelo editor. Não use somente o trecho do Raio-X.'}</p>
       <div className="grid gap-2 sm:grid-cols-2">
-        {([{label:'Palavras da obra',v:palavras,set:setPalavras},{label:'Caracteres com espaços',v:caracteres,set:setCaracteres},{label:'Páginas estimadas do livro',v:paginas,set:setPaginas},{label:'Exemplares (se impressão)',v:exemplares,set:setExemplares}]).map(x=><label className="text-sm font-bold" key={x.label}>{x.label}<input className={campo} type="number" min="0" step="1" value={x.v} onChange={e=>{x.set(e.target.value);setPlano(null)}} /></label>)}
+        {([{label:'Palavras da obra',v:palavras,set:setPalavras,auto:true},{label:'Caracteres com espaços',v:caracteres,set:setCaracteres,auto:true},{label:'Páginas estimadas do livro',v:paginas,set:setPaginas,auto:false},{label:'Exemplares (se impressão)',v:exemplares,set:setExemplares,auto:false}]).map(x=><label className="text-sm font-bold" key={x.label}>{x.label}<input className={campo} type="number" min="0" step="1" readOnly={x.auto&&ctx.medicaoAutomatica} value={x.v} onChange={e=>{x.set(e.target.value);setPlano(null)}} /></label>)}
       </div>
       <div className="flex flex-wrap gap-2">
         <button type="button" className={secundario} onClick={()=>preencherPacote(0,false)}>Só parecer</button>

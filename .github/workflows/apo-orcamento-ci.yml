@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check pocketbase/hooks/apo_orcamentos.js && node --check pocketbase/migrations/0037_apo_orcamento_comercial.js && node --test tests/apo_orcamentos.test.cjs
+      - run: node --check pocketbase/hooks/apo_orcamentos.js && node --check pocketbase/migrations/0037_apo_orcamento_comercial.js && node --check pocketbase/migrations/0038_apo_email_hml.js && node --check pocketbase/hooks/jobs_processor.js && node --check pocketbase/hooks/avisos_autor.js && node --test tests/apo_orcamentos.test.cjs
       - name: PocketBase real — dados fictícios
         run: |
           version=0.26.6

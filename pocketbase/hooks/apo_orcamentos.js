@@ -33,16 +33,33 @@ routerAdd('POST', '/backend/v1/orcamentos/{id}/acao', function(e) {
     }).filter(s=>pareceres.concat(preparos,extras).includes(s.codigo))
   }
   function dadosObra(app,obra) {
-    const ultimo=listar(app,'metricas_obra','obra_id = {:id}','-updated',1,{id:obra.id})[0]
-    let palavras=obra.getInt('palavras') || 0
-    let caracteres=0,paginas=0
-    if(ultimo){palavras=ultimo.getInt('palavras')||palavras;caracteres=ultimo.getInt('caracteres_com_espacos');paginas=ultimo.getInt('paginas_estimadas')}
+    const arquivo=listar(app,'arquivos',"obra = {:id} && tipo = 'manuscrito'",'-created,-id',1,{id:obra.id})[0]
+    let ultimo=arquivo?listar(app,'metricas_obra','obra_id = {:id} && arquivo_id = {:arquivo}','-updated',1,{id:obra.id,arquivo:arquivo.id})[0]:null
+    // Obras antigas: extrai somente o arquivo atual quando não há medida registrada.
+    // Sem IA, sem rede e sem guardar o texto. Falha explícita, nunca assume 60 mil.
+    if(arquivo&&(!ultimo||!ultimo.getInt('caracteres_com_espacos'))){
+      try{
+        const conv=$documents.toMarkdown({record:arquivo,field:'arquivo'})
+        const texto=String(conv&&conv.markdown||'')
+        const palavras=texto.split(/\s+/).filter(w=>/[a-zA-Z0-9\u0080-\uffff]/.test(w)).length
+        if(texto.trim()&&palavras){
+          ultimo=ultimo||new Record(app.findCollectionByNameOrId('metricas_obra'))
+          ultimo.set('obra_id',obra.id);ultimo.set('arquivo_id',arquivo.id)
+          ultimo.set('palavras',palavras);ultimo.set('caracteres_com_espacos',texto.length)
+          ultimo.set('laudas',Math.ceil(texto.length/1800));app.save(ultimo)
+        }
+      }catch(_){ultimo=null}
+    }
+    const medicaoAutomatica=!!(ultimo&&ultimo.getInt('caracteres_com_espacos')>0&&ultimo.getInt('palavras')>0)
+    const palavras=medicaoAutomatica?ultimo.getInt('palavras'):0
+    const caracteres=medicaoAutomatica?ultimo.getInt('caracteres_com_espacos'):0
+    const paginas=medicaoAutomatica?ultimo.getInt('paginas_estimadas'):0
     const rx=listar(app,'raio_x','obra = {:id}','-created',1,{id:obra.id})[0]
     const nota=rx?rx.getInt('nota_prontidao')/10:null
     const contratados=listar(app,'pedidos','obra = {:id} && estado != "cancelado"','-created',200,{id:obra.id}).map(p=>{
       try{return app.findRecordById('servicos',p.getString('servico')).getString('codigo')}catch(_){return ''}
     })
-    return {palavras,caracteres,paginas,nota,raioX:rx?rx.id:'',contratados,
+    return {palavras,caracteres,paginas,medicaoAutomatica,arquivo:arquivo?arquivo.id:'',nota,raioX:rx?rx.id:'',contratados,
       nivelSugerido:nota===null?0:nota<=5?3:nota<=7?2:nota<10?1:0}
   }
   // Motor puro: nada de preço enviado pelo navegador. Quantidades explicitamente
@@ -53,7 +70,7 @@ routerAdd('POST', '/backend/v1/orcamentos/{id}/acao', function(e) {
         input.servicos.some(c=>typeof c!=='string'||!extras.concat(preparos,['parecer']).includes(c)) ||
         new Set(input.servicos).size!==input.servicos.length || !input.servicos.length)
       throw new Error('Selecione serviços válidos.')
-    let palavras=input.palavras, caracteres=input.caracteres, paginas=input.paginas, exemplares=input.exemplares
+    let palavras=contexto.medicaoAutomatica?contexto.palavras:input.palavras, caracteres=contexto.medicaoAutomatica?contexto.caracteres:input.caracteres, paginas=input.paginas, exemplares=input.exemplares
     if(!inteiro(palavras,0,5000000)||!inteiro(caracteres,0,30000000)||!inteiro(paginas,0,100000)||!inteiro(exemplares,0,100000))
       throw new Error('Informe quantidades inteiras dentro dos limites.')
     let codigos=input.servicos.slice()
@@ -85,7 +102,7 @@ routerAdd('POST', '/backend/v1/orcamentos/{id}/acao', function(e) {
     const somar=key=>itens.reduce((n,s)=>n+(s[key]||0),0)
     const minimo=somar('subtotalMin')-(abate?p.subtotalMin:0), maximo=somar('subtotalMax')-(abate?p.subtotalMax:0)
     if(!inteiro(minimo,0,MAX)||!inteiro(maximo,minimo,MAX))throw new Error('Total fora do limite.')
-    return {palavras,caracteres,laudas,paginas,exemplares,itens,abate,minimo,maximo,pendentes:itens.filter(s=>s.cotacao).length}
+    return {palavras,caracteres,laudas,paginas,exemplares,medicaoAutomatica:!!contexto.medicaoAutomatica,arquivo:contexto.arquivo||'',itens,abate,minimo,maximo,pendentes:itens.filter(s=>s.cotacao).length}
   }
   function notificar(app,destinatario,titulo,conteudo) {
     const n=new Record(app.findCollectionByNameOrId('notificacoes'))
@@ -131,6 +148,7 @@ routerAdd('POST', '/backend/v1/orcamentos/{id}/acao', function(e) {
         if(!editor)falha('Apenas a equipe pode validar.',403)
         if(!['solicitado','ajustes','validado'].includes(status))falha('Proposta já encerrada.',409)
         const plano=JSON.parse(q.getString('estimativa'))
+        if(plano.arquivo && plano.arquivo!==dadosObra(tx,obra).arquivo)falha('O manuscrito mudou. Recuse a proposta e solicite uma nova estimativa.',409)
         if(!Array.isArray(d.itens)||d.itens.length!==plano.itens.length)falha('Valide todos os itens.')
         if(d.confirmado!==true)falha('Confirme a conferência das quantidades, escopo, valores e prazos.')
         const itens=plano.itens.map((s,i)=>{
@@ -154,6 +172,12 @@ routerAdd('POST', '/backend/v1/orcamentos/{id}/acao', function(e) {
         q.set('editor',e.auth.id);q.set('estado','validado');q.set('proposta',JSON.stringify({itens,total,abatimento,observacao}))
         q.set('validade',validade);q.set('revisao',q.getInt('revisao')+1);q.set('comentario','');tx.save(q)
         notificar(tx,autor,'Orçamento validado','Sua proposta editorial está disponível em Minha área.')
+        const mail=new Record(tx.findCollectionByNameOrId('apo_emails_hml'))
+        mail.set('obra',id);mail.set('destinatario',autor);mail.set('evento','orcamento_validado')
+        mail.set('assunto','[HOMOLOGAÇÃO] Seu orçamento editorial está pronto')
+        mail.set('corpo','Sua proposta foi conferida pela equipe. Consulte Minha área para revisar, aceitar ou solicitar ajustes.')
+        mail.set('caminho','/minha-area/obra/'+id+'#orcamento-comercial')
+        mail.set('chave','orcamento:'+q.id+':'+q.getInt('revisao'));tx.save(mail)
         resposta={message:'Proposta disponibilizada ao autor.'};return
       }
       if(editor)falha('A resposta deve partir da conta do autor.',403)
@@ -164,7 +188,10 @@ routerAdd('POST', '/backend/v1/orcamentos/{id}/acao', function(e) {
         const validade=Date.parse(q.getString('validade').replace(' ','T'))
         if(!Number.isFinite(validade)||validade<Date.now())falha('Proposta vencida. Solicite atualização.',409)
         const proposta=JSON.parse(q.getString('proposta'))
-        const existentes=dadosObra(tx,obra).contratados
+        const contextoAtual=dadosObra(tx,obra)
+        const estimativa=JSON.parse(q.getString('estimativa'))
+        if(estimativa.arquivo && estimativa.arquivo!==contextoAtual.arquivo)falha('O manuscrito mudou. Solicite ajustes.',409)
+        const existentes=contextoAtual.contratados
         if(proposta.itens.some(s=>existentes.includes(s.codigo)||
           (pareceres.includes(s.codigo)&&existentes.some(c=>pareceres.includes(c)))||
           (preparos.includes(s.codigo)&&existentes.some(c=>preparos.includes(c)))))falha('Há serviços já registrados. Solicite ajustes à equipe.',409)
