@@ -12,7 +12,7 @@ migrate(app=>{
  const criar=(name,fields,rules={})=>{const c=new Collection({name,type:'base',fields:[...fields,...auto],...rules});app.save(c);return c}
  const autores=criar('autores',[rel('usuario',users,true)])
  const obras=criar('obras',[txt('titulo'),rel('autor_id',users),rel('autor',autores),num('palavras'),bool('exclusao_logica')])
- const arquivos=criar('arquivos',[rel('obra',obras,true),txt('tipo')])
+ const arquivos=criar('arquivos',[rel('obra',obras,true),txt('tipo'),{name:'arquivo',type:'file',maxSelect:1,maxSize:3000000,mimeTypes:['text/plain'],protected:true}])
  criar('raio_x',[rel('obra',obras,true),num('nota_prontidao'),txt('status')])
  criar('auditoria',[txt('acao'),txt('resultado'),txt('detalhe')])
  criar('metricas_obra',[rel('obra_id',obras,true),rel('arquivo_id',arquivos),num('laudas'),num('palavras'),num('caracteres_com_espacos'),num('paginas_estimadas')])
