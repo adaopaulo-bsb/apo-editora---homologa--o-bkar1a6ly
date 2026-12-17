@@ -38,6 +38,7 @@ routerAdd('POST', '/backend/v1/orcamentos/{id}/acao', function(e) {
     // Obras antigas: extrai somente o arquivo atual quando não há medida registrada.
     // Sem IA, sem rede e sem guardar o texto. Falha explícita, nunca assume 60 mil.
     if(arquivo&&(!ultimo||!ultimo.getInt('caracteres_com_espacos'))){
+      let etapa='nome'
       try{
         const nome=arquivo.getString('arquivo')
         let texto=''
@@ -45,25 +46,26 @@ routerAdd('POST', '/backend/v1/orcamentos/{id}/acao', function(e) {
           // TXT é texto integral; não depende do conversor de documentos do Skip.
           let fsys,reader
           try {
-            fsys=app.newFilesystem()
-            reader=fsys.getReader(arquivo.baseFilesPath()+'/'+nome)
-            texto=readerToString(reader)
+            etapa='filesystem';fsys=app.newFilesystem()
+            etapa='reader';reader=fsys.getReader(arquivo.baseFilesPath()+'/'+nome)
+            etapa='leitura';texto=toString(reader)
+            etapa='fechamento'
           } finally {
             try { if(reader)reader.close() } finally { if(fsys)fsys.close() }
           }
         } else if(nome) {
-          const conv=$documents.toMarkdown({record:arquivo,field:'arquivo'})
+          etapa='conversor';const conv=$documents.toMarkdown({record:arquivo,field:'arquivo'})
           texto=typeof conv==='string'?conv:String(conv&&conv.markdown||'')
         }
         texto=String(texto).replace(/^\uFEFF/,'')
         const palavras=texto.split(/\s+/).filter(w=>/[a-zA-Z0-9\u0080-\uffff]/.test(w)).length
         if(texto.trim()&&palavras){
-          ultimo=ultimo||new Record(app.findCollectionByNameOrId('metricas_obra'))
+          etapa='metrica';ultimo=ultimo||new Record(app.findCollectionByNameOrId('metricas_obra'))
           ultimo.set('obra_id',obra.id);ultimo.set('arquivo_id',arquivo.id)
           ultimo.set('palavras',palavras);ultimo.set('caracteres_com_espacos',texto.length)
           ultimo.set('laudas',Math.ceil(texto.length/1800));app.save(ultimo)
         }
-      }catch(_){ultimo=null;console.log('APO_ORCAMENTOS extracao integral indisponivel; conferir formato ou armazenamento.')}
+      }catch(err){ultimo=null;console.log('APO_ORCAMENTOS extracao integral indisponivel etapa='+etapa+' classe='+String(err&&err.name||'Error'))}
     }
     const medicaoAutomatica=!!(ultimo&&ultimo.getInt('caracteres_com_espacos')>0&&ultimo.getInt('palavras')>0)
     const palavras=medicaoAutomatica?ultimo.getInt('palavras'):0
