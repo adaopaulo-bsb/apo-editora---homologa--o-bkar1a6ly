@@ -60,11 +60,9 @@ export default function Editor() {
               filter: "status = 'ajustes_pedidos' || status = 'aguardando_autor'",
             })
             .catch(() => [] as Entrega[]),
-          pb
-            .collection('apo_orcamentos')
-            .getFullList<{ obra: string; estado: string }>({
-              filter: "estado = 'solicitado' || estado = 'ajustes'",
-            }),
+          pb.collection('apo_orcamentos').getFullList<{ obra: string; estado: string }>({
+            filter: "estado = 'solicitado' || estado = 'ajustes'",
+          }),
         ])
         setObras(o)
         setEntregas(e)

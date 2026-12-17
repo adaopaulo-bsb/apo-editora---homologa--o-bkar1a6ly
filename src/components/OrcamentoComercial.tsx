@@ -404,13 +404,11 @@ export default function OrcamentoComercial({
             `/backend/v1/orcamentos/${obraId}/acao`,
             { method: 'POST', body: { acao: 'contexto' }, requestKey: null },
           ),
-          pb
-            .collection('apo_orcamentos')
-            .getFullList<Registro>({
-              filter: pb.filter('obra = {:id}', { id: obraId }),
-              sort: '-created',
-              requestKey: null,
-            }),
+          pb.collection('apo_orcamentos').getFullList<Registro>({
+            filter: pb.filter('obra = {:id}', { id: obraId }),
+            sort: '-created',
+            requestKey: null,
+          }),
         ])
         setCtx(dados.contexto)
         setCatalogo(dados.catalogo)
