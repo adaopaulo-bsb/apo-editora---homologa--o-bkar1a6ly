@@ -270,7 +270,8 @@ cronAdd('apoJobsProcessar', '*/1 * * * *', function () {
         var fsys, reader
         try {
           fsys = app.newFilesystem()
-          reader = fsys.getReader(arquivoRec.baseFilesPath() + '/' + nome)
+          var chave = arquivoRec.baseFilesPath() + '/' + nome
+          reader = typeof fsys.getReader === 'function' ? fsys.getReader(chave) : fsys.getFile(chave)
           md = toString(reader)
         } finally {
           try { if (reader) reader.close() } finally { if (fsys) fsys.close() }
