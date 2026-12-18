@@ -21,7 +21,8 @@ const cat=[
   linha('parecer_ate_60k','fixo',35000,55000),linha('parecer_60k_120k','fixo',55000,80000),linha('parecer_acima_120k','fixo',80000,110000),
   linha('preparacao_nivel_1','lauda',1200,2200),linha('preparacao_nivel_2','lauda',1800,3200),linha('preparacao_nivel_3','lauda',3000,4800),
   linha('diagramacao','pagina',600,1200),linha('capa','fixo',60000,180000),linha('isbn_ficha','fixo',15000,22000),
-  linha('impressao','exemplar',null,null),linha('ilustracao','fixo',null,null)
+  linha('impressao','exemplar',null,null),linha('ilustracao','fixo',null,null),
+  linha('posicionamento_lancamento','fixo',null,null),linha('ebook_epub','fixo',null,null),linha('audiolivro','fixo',null,null)
 ]
 const base={palavras:50000,caracteres:306000,paginas:160,exemplares:100}
 const ctx={raioX:'ficticio',contratados:[]}
@@ -96,5 +97,17 @@ test('TXT nativo: os dois caminhos leem o arquivo inteiro e fecham recursos; reg
   const ctx=dados(app,obra)
   assert.equal(ctx.medicaoAutomatica,true);assert.equal(ctx.caracteres,texto.length)
   assert.equal(salvo.values.laudas,Math.ceil(texto.length/1800));assert.equal(fechados,4)
+ }
+})
+
+// Auditoria do catálogo vigente: todos os serviços, em cada nível alternativo.
+test('todos os 14 códigos: nove precificados e cinco sob cotação',()=>{
+ const cotacoes=['impressao','posicionamento_lancamento','ilustracao','ebook_epub','audiolivro']
+ for(const codigo of cotacoes){
+  const p=calcular([codigo]);assert.equal(p.pendentes,1);assert.equal(p.itens[0].subtotalMin,null);assert.equal(p.itens[0].subtotalMax,null)
+ }
+ for(const [nivel,min,max] of [[1,375000,768000],[2,477000,938000],[3,681000,1210000]]){
+  const p=calcular(['parecer','preparacao_nivel_'+nivel,'diagramacao','capa','isbn_ficha',...cotacoes]);
+  assert.equal(p.pendentes,5);assert.equal(p.minimo,min);assert.equal(p.maximo,max);assert.equal(p.abate,true);assert.equal(p.itens.length,10)
  }
 })
