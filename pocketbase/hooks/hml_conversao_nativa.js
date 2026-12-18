@@ -13,7 +13,7 @@ cronAdd('apoHmlConversaoNativa1712', '*/1 * * * *', function () {
     app.findCollectionByNameOrId('apo_emails_hml')
     if (app.findRecordsByFilter('config', 'chave = {:key}', '', 1, 0, {key:marker}).length) return
     // A operação é de disparo único; qualquer falha exige inspeção, não repetição automática.
-    if (app.findRecordsByFilter('raio_x', 'autor = {:uid}', '', 1, 0, {uid:userId}).length) return
+    if (app.findRecordsByFilter('raio_x', "obra.autor_id = {:uid} || (obra.autor_id = '' && obra.autor.usuario = {:uid})", '', 1, 0, {uid:userId}).length) return
     var gate = new Record(app.findCollectionByNameOrId('config'))
     gate.set('chave', marker)
     gate.set('valor', 'iniciado')
