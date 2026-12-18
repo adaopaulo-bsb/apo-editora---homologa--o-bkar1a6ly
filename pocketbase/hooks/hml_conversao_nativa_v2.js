@@ -1,6 +1,6 @@
 // TEMPORÁRIO. Exclusivo da Homologação; não transferir para produção.
 // Prova de conversão com arquivos sintéticos. Nenhuma chamada de IA, rede externa ou e-mail.
-cronAdd('apoHmlConversaoNativa1712', '*/1 * * * *', function () {
+cronAdd('apoHmlConversaoNativa1712V2', '*/1 * * * *', function () {
   var app = $app
   var marker = 'hml_teste_conversao_20261217'
   var userId = 'b7zdfk1kv603khv'
@@ -19,7 +19,7 @@ cronAdd('apoHmlConversaoNativa1712', '*/1 * * * *', function () {
     if (app.findRecordsByFilter('config', 'chave = {:key}', '', 1, 0, { key: marker }).length)
       return
     // A operação é de disparo único; qualquer falha exige inspeção, não repetição automática.
-    if (app.findRecordsByFilter('raio_x', 'autor = {:uid}', '', 1, 0, { uid: userId }).length)
+    if (app.findRecordsByFilter('obras', 'autor_id = {:uid}', '', 1, 0, { uid: userId }).length)
       return
     var gate = new Record(app.findCollectionByNameOrId('config'))
     gate.set('chave', marker)
