@@ -111,3 +111,32 @@ test('todos os 14 códigos: nove precificados e cinco sob cotação',()=>{
   assert.equal(p.pendentes,5);assert.equal(p.minimo,min);assert.equal(p.maximo,max);assert.equal(p.abate,true);assert.equal(p.itens.length,10)
  }
 })
+
+// DOCX/PDF: contrato do conversor e falha segura; não substitui o conversor real do Skip.
+test('DOCX/PDF: ambos os caminhos preservam a extensão e não inventam métricas se a conversão falhar',()=>{
+ const texto=('O farol iluminava a margem do rio e a cidade descansava sob um ceu de estrelas.\n'.repeat(1000)).trimEnd()
+ assert.equal(texto.length,79999)
+ assert.equal(texto.split(/\s+/).length,16000)
+ const js=fs.readFileSync('pocketbase/hooks/jobs_processor.js','utf8')
+ const a=js.indexOf('  function carregarTexto('),b=js.indexOf('  // Contagem de palavras',a)
+ const i=source.indexOf('  function dadosObra('),f=source.indexOf('  // Motor puro:',i)
+ for(const ext of ['docx','pdf'])for(const modo of ['string','markdown','vazio','erro']){
+  let salvo=null,chamadas=0
+  const arq={id:'manuscrito',getString:k=>({obra:'obra',tipo:'manuscrito',arquivo:'integral.'+ext})[k]||''}
+  const app={findRecordById:()=>arq,findCollectionByNameOrId:()=>({}),save:r=>{salvo=r},newFilesystem:()=>{throw Error('Não é TXT')}}
+  const globals={arq,Record:class{constructor(){this.values={}}set(k,v){this.values[k]=v}getInt(k){return this.values[k]||0}},
+   $documents:{toMarkdown:({record,field})=>{assert.equal(record,arq);assert.equal(field,'arquivo');chamadas++;if(modo==='erro')throw Error('conversor indisponível');return modo==='vazio'?{}:modo==='string'?texto:{markdown:texto}}}}
+  const job=vm.runInNewContext(`const LIMITE_CARACTERES_PADRAO=60000;const configValor=()=>'';const cortarPorCapitulo=(s,n)=>s.slice(0,n);const resumoErro=String;${js.slice(a,b)};carregarTexto`,globals)
+  const dados=vm.runInNewContext(`const listar=(app,col)=>col==='arquivos'?[arq]:[];${source.slice(i,f)};dadosObra`,globals)
+  const res=job(app,{getString:()=>arq.id},'obra'),ctx=dados(app,{id:'obra'})
+  assert.equal(chamadas,2)
+  if(modo==='vazio'||modo==='erro'){
+   assert.equal(ctx.medicaoAutomatica,false);assert.equal(ctx.caracteres,0);assert.equal(ctx.palavras,0);assert.equal(salvo,null)
+   assert.ok(!res.textoCompleto);if(modo==='erro')assert.match(res.erro,/conversao_falhou/)
+  }else{
+   assert.equal(res.textoCompleto.length,79999);assert.equal(res.texto.length,60000);assert.equal(res.truncado,true)
+   assert.equal(ctx.medicaoAutomatica,true);assert.equal(ctx.caracteres,79999);assert.equal(ctx.palavras,16000)
+   assert.equal(salvo.values.laudas,45)
+  }
+ }
+})
