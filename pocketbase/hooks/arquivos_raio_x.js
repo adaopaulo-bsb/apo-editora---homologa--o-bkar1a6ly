@@ -108,93 +108,62 @@ onRecordAfterCreateSuccess(function (e) {
 
     if (tipo === 'manuscrito') {
       var obraId = e.record.getString('obra')
-      // Autor da conta: dono da obra (obras.autor_id ⇒ users.id). Sem obra,
-      // não há a quem imputar o limite — segue sem job.
-      var autorId = ''
-      try {
-        var obra = e.app.findRecordById('obras', obraId)
-        autorId = obra.getString('autor_id') || ''
-      } catch (_) {}
-
-      if (!obraId) {
-        logAcao(e.app, null, 'raio_x_job_gatilho', 'erro', 'arquivo sem obra; job não criado')
-      } else {
-        // Idempotência: já há job raio_x em aberto (pendente/executando)
-        // para esta obra? Então não duplica.
-        var abertos = e.app.findRecordsByFilter(
-          'jobs',
-          "obra = '" +
-            obraId +
-            "' && tipo = 'raio_x' && (estado = 'pendente' || estado = 'executando')",
-          '-created',
-          1,
-          0,
-        )
-        if (abertos.length > 0) {
-          logAcao(
-            e.app,
-            null,
-            'raio_x_job_gatilho',
-            'ok',
-            'job raio_x já em aberto; não duplicado job=' + abertos[0].id + ' obra=' + obraId,
-          )
-        } else {
-          // Limite de Raio-X gratuitos por conta (config, editável). Conta
-          // quantas análises (registros raio_x) o autor JÁ tem; se já atingiu
-          // o limite, o job não é criado — o usuário recebe o aviso no app
-          // (o RaioX.tsx consulta config raio_x_gratuitos_por_conta e o
-          // próprio histórico) e a auditoria registra a recusa.
-          var limite = 2
-          try {
-            var cfgLim = parseInt(configValor(e.app, 'raio_x_gratuitos_por_conta', ''), 10)
-            if (!isNaN(cfgLim) && cfgLim >= 0) limite = cfgLim
-          } catch (_) {}
-          var usadas = 0
-          try {
-            var rx = e.app.findRecordsByFilter(
-              'raio_x',
-              "autor = '" + autorId + "'",
-              '-created',
-              500,
-              0,
-            )
-            usadas = rx.length
-          } catch (_) {}
-          if (usadas >= limite) {
-            logAcao(
-              e.app,
-              autorId,
-              'raio_x_limite_gratuito',
-              'recusado',
-              'autor=' +
-                autorId +
-                ' usadas=' +
-                usadas +
-                ' limite=' +
-                limite +
-                ' arquivo=' +
-                e.record.id +
-                ' — ' +
-                mensagemLimite(limite),
-            )
-          } else {
-            var job = new Record(e.app.findCollectionByNameOrId('jobs'))
-            job.set('obra', obraId)
-            job.set('tipo', 'raio_x')
-            job.set('estado', 'pendente')
-            job.set('tentativas', 0)
-            job.set('etapa_indice', 0)
-            e.app.save(job)
-            logAcao(
-              e.app,
-              autorId,
-              'raio_x_job_criado',
-              'ok',
-              'job=' + job.id + ' obra=' + obraId + ' arquivo=' + e.record.id,
-            )
-          }
+      // Transação curta: reconsulta titularidade e considera as reservas em
+      // aberto, evitando ultrapassar o limite por envios simultâneos.
+      e.app.runInTransaction(function (tx) {
+        var obra = tx.findRecordById('obras', obraId)
+        var autorId = obra.getString('autor_id') || ''
+        if (!autorId && obra.getString('autor')) {
+          autorId = tx.findRecordById('autores', obra.getString('autor')).getString('usuario')
         }
-      }
+        if (!autorId || obra.getBool('exclusao_logica')) {
+          logAcao(tx, null, 'raio_x_job_gatilho', 'erro', 'obra sem titular válido; job não criado')
+          return
+        }
+        var abertos = tx.findRecordsByFilter(
+          'jobs',
+          "obra = {:obra} && tipo = 'raio_x' && (estado = 'pendente' || estado = 'executando')",
+          '', 1, 0, { obra: obraId }
+        )
+        if (abertos.length) {
+          logAcao(tx, autorId, 'raio_x_job_gatilho', 'ok', 'job já em aberto; não duplicado')
+          return
+        }
+        var limite = 2
+        var cfgLim = Number(configValor(tx, 'raio_x_gratuitos_por_conta', '2'))
+        if (Number.isSafeInteger(cfgLim) && cfgLim >= 0) limite = cfgLim
+        // A titularidade está em obras, não em raio_x. Sem um campo autor na
+        // coleção de análises, o filtro anterior falhava e liberava o limite.
+        var dono = "(obra.autor_id = {:autor} || (obra.autor_id = '' && obra.autor.usuario = {:autor}))"
+        var params = { autor: autorId }
+        var raios = tx.findRecordsByFilter('raio_x', dono, '', 0, 0, params)
+        // O processador produz somente v1 por obra: não iniciar análise repetida.
+        if (raios.some(function (r) { return r.getString('obra') === obraId && r.getString('versao') === 'v1' })) {
+          logAcao(tx, autorId, 'raio_x_job_gatilho', 'ok', 'obra já analisada; não duplicada')
+          return
+        }
+        var reservados = tx.findRecordsByFilter(
+          'jobs',
+          dono + " && tipo = 'raio_x' && (estado = 'pendente' || estado = 'executando')",
+          '', 0, 0, params
+        )
+        var jaContados = new Set(raios.map(function (r) { return r.getString('obra') }))
+        var reservas = new Set(reservados.map(function (r) { return r.getString('obra') }).filter(function (id) { return !jaContados.has(id) }))
+        var usadas = raios.length + reservas.size
+        if (usadas >= limite) {
+          logAcao(tx, autorId, 'raio_x_limite_gratuito', 'recusado', mensagemLimite(limite))
+          return
+        }
+        var job = new Record(tx.findCollectionByNameOrId('jobs'))
+        job.set('obra', obraId)
+        job.set('arquivo', e.record.id)
+        job.set('tipo', 'raio_x')
+        job.set('estado', 'pendente')
+        job.set('tentativas', 0)
+        job.set('etapa_indice', 0)
+        tx.save(job)
+        logAcao(tx, autorId, 'raio_x_job_criado', 'ok', 'job=' + job.id + ' obra=' + obraId + ' arquivo=' + e.record.id)
+      })
     }
   } catch (err) {
     // Falha do gatilho NÃO derruba o create do arquivo: registra e segue.
@@ -216,3 +185,38 @@ onRecordAfterCreateSuccess(function (e) {
   // para encadear a resposta normalmente.
   e.next()
 }, 'arquivos')
+
+
+// Consulta de cota sem alterar dados. Usa a mesma relação e reserva do gatilho.
+// Funções são locais ao callback do JSVM, não dependem de require/VM global.
+routerAdd('GET', '/backend/v1/raio-x/cota', function (e) {
+  if (!e.auth || !e.auth.getBool('verified') || e.auth.getString('role') !== 'autor')
+    return e.json(403, { message: 'Entre com uma conta de autor verificada.' })
+  var autorId = e.auth.id
+  var app = e.app
+  var limite = 2
+  try {
+    var cfg = app.findFirstRecordByFilter('config', "chave = 'raio_x_gratuitos_por_conta'")
+    var raw = cfg.getString('valor')
+    var n = Number(raw)
+    if (raw !== '' && Number.isSafeInteger(n) && n >= 0) limite = n
+  } catch (_) {}
+  try {
+    var dono = "(obra.autor_id = {:autor} || (obra.autor_id = '' && obra.autor.usuario = {:autor}))"
+    var params = { autor: autorId }
+    var raios = app.findRecordsByFilter('raio_x', dono, '', 0, 0, params)
+    var jobs = app.findRecordsByFilter('jobs', dono + " && tipo = 'raio_x' && (estado = 'pendente' || estado = 'executando')", '', 0, 0, params)
+    var jaContados = new Set(raios.map(function (r) { return r.getString('obra') }))
+    var reservas = new Set(jobs.map(function (r) { return r.getString('obra') }).filter(function (id) { return !jaContados.has(id) }))
+    var data = { limite: limite, usadas: raios.length + reservas.size }
+    var obraId = e.request.url.query().get('obra')
+    if (obraId) {
+      var obras = app.findRecordsByFilter('obras', "id = {:obra} && (autor_id = {:autor} || (autor_id = '' && autor.usuario = {:autor}))", '', 1, 0, { obra: obraId, autor: autorId })
+      if (!obras.length || obras[0].getBool('exclusao_logica')) return e.json(404, { message: 'Obra não encontrada.' })
+      data.situacao = jaContados.has(obraId) ? 'pronto' : reservas.has(obraId) ? 'em_analise' : data.usadas >= limite ? 'limite' : 'sem_job'
+    }
+    return e.json(200, data)
+  } catch (_) {
+    return e.json(503, { message: 'Não foi possível confirmar a cota de Raio-X agora.' })
+  }
+}, $apis.requireAuth())
