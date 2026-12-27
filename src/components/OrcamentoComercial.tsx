@@ -62,11 +62,11 @@ const rotulos: Record<string, string> = {
 const moeda = (n: number) =>
   (n / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const campo =
-  'w-full rounded-[4px_14px_4px_14px] border-2 border-[#141414] bg-white px-3 py-2 text-base'
+  'w-full rounded-[4px_14px_4px_14px] border-2 border-[#141414] bg-white px-3 py-2 text-base min-w-0 focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-[#141414]'
 const botao =
-  'botao-pop min-h-[48px] rounded-[4px_18px_4px_18px] border-[3px] border-[#141414] bg-[#FFC727] px-4 py-2 font-extrabold shadow-[3px_3px_0_#141414] disabled:opacity-50'
+  'botao-pop min-h-[48px] rounded-[4px_18px_4px_18px] border-[3px] border-[#141414] bg-[#FFC727] px-4 py-2 font-extrabold shadow-[3px_3px_0_#141414] disabled:opacity-50 max-w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141414]'
 const secundario =
-  'min-h-[44px] rounded-[4px_14px_4px_14px] border-2 border-[#141414] bg-white px-3 py-2 font-bold disabled:opacity-50'
+  'min-h-[44px] rounded-[4px_14px_4px_14px] border-2 border-[#141414] bg-white px-3 py-2 font-bold disabled:opacity-50 max-w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141414]'
 const prep = ['preparacao_nivel_1', 'preparacao_nivel_2', 'preparacao_nivel_3']
 const parecer = (c: string) => c.startsWith('parecer_')
 const readJson = <T,>(s?: string): T | null => {
@@ -223,7 +223,7 @@ function Validacao({
               />
             </label>
           )}
-          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          <div className="mt-2 grid min-w-0 gap-2 sm:grid-cols-2">
             <label className="text-sm font-bold">
               Valor total do serviço (R$)
               <input
@@ -263,7 +263,7 @@ function Validacao({
           className={campo}
           value={nota}
           maxLength={4000}
-          onChange={(e) => setNota(e.target.value)}
+          onChange={(e) => { setNota(e.target.value); setConfirmado(false) }}
           rows={3}
         />
       </label>
@@ -359,7 +359,7 @@ function Responder({
           disabled={ocupado || !comentario.trim()}
           onClick={() => void enviar('ajustes')}
         >
-          Pedir ajustes
+          Pedir ajustes no orçamento
         </button>
         <button
           className={secundario}
@@ -485,7 +485,7 @@ export default function OrcamentoComercial({
     <section
       id="orcamento-comercial"
       aria-label="Orçamento comercial"
-      className="space-y-4 rounded-[4px_24px_4px_24px] border-[3px] border-[#141414] bg-[#FFF6E5] p-4 text-[#141414]"
+      className="min-w-0 [overflow-wrap:anywhere] space-y-4 rounded-[4px_24px_4px_24px] border-[3px] border-[#141414] bg-[#FFF6E5] p-4 text-[#141414]"
     >
       <h2 className="text-2xl font-extrabold">
         {editorial ? 'Propostas comerciais' : 'Seu orçamento editorial'}
@@ -493,7 +493,7 @@ export default function OrcamentoComercial({
       {erro && (
         <p role="alert" className="font-bold text-red-800">
           {erro}{' '}
-          <button className="underline" onClick={() => void carregar(true)}>
+          <button className="underline min-h-[44px]" type="button" onClick={() => void carregar(true)}>
             Tentar atualizar
           </button>
         </p>
@@ -503,7 +503,7 @@ export default function OrcamentoComercial({
           {aviso}
         </p>
       )}
-      {carregando && <p>Carregando orçamento…</p>}
+      {carregando && <p role="status">Carregando orçamento…</p>}
       {!editorial && ctx?.raioX && !aberto && (
         <div className="space-y-3">
           <p>
@@ -515,7 +515,7 @@ export default function OrcamentoComercial({
               ? 'Extensão calculada automaticamente sobre o manuscrito integral. A equipe conferirá a extração antes da contratação.'
               : 'Não foi possível medir automaticamente o manuscrito. Informe a extensão integral, que será conferida pelo editor. Não use somente o trecho do Raio-X.'}
           </p>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid min-w-0 gap-2 sm:grid-cols-2">
             {[
               { label: 'Palavras da obra', v: palavras, set: setPalavras, auto: true },
               { label: 'Caracteres com espaços', v: caracteres, set: setCaracteres, auto: true },
@@ -573,7 +573,7 @@ export default function OrcamentoComercial({
             </p>
           )}
           {!jaParecer && (
-            <label className="flex min-h-[44px] items-center gap-2 font-bold">
+            <label className="flex min-h-[44px] items-center gap-2 font-bold min-w-0">
               <input
                 type="checkbox"
                 checked={selecionados.includes('parecer')}
@@ -611,7 +611,7 @@ export default function OrcamentoComercial({
           </button>
           {plano && (
             <>
-              <Estimativa plano={plano} />
+              <div role="status"><Estimativa plano={plano} /></div>
               <button
                 className={botao}
                 disabled={ocupado}

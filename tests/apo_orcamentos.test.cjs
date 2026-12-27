@@ -68,7 +68,7 @@ test('extrator do job preserva texto integral antes do corte inclusive em simula
  const src=fs.readFileSync('pocketbase/hooks/jobs_processor.js','utf8')
  const a=src.indexOf('  function carregarTexto('), b=src.indexOf('  // Contagem de palavras',a)
  const inteiro='palavra '.repeat(50000)
- const arq={id:'manuscrito',getString:k=>k==='obra'?'obra':'manuscrito'}
+ const arq={id:'manuscrito',getString:k=>({obra:'obra',tipo:'manuscrito',arquivo:'integral.docx'})[k]||''}
  const fn=vm.runInNewContext(`const LIMITE_CARACTERES_PADRAO=60000;const configValor=()=>'';const cortarPorCapitulo=(s,n)=>s.slice(0,n);const resumoErro=String;${src.slice(a,b)};carregarTexto`,{$documents:{toMarkdown:()=>({markdown:inteiro})}})
  const out=fn({findRecordById:()=>arq},{getString:()=>arq.id},'obra')
  assert.equal(out.textoCompleto.length,400000);assert.equal(out.texto.length,60000);assert.equal(out.arquivoId,arq.id)

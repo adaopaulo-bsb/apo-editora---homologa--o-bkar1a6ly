@@ -1,7 +1,7 @@
 name: APO Orçamentos — homologação isolada
 on:
   push:
-    branches: [integracao/orcamento-comercial-hml]
+    branches: [integracao/orcamento-comercial-hml, integracao/pr72-hml-codigo]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -41,4 +41,13 @@ jobs:
       - name: Compilar frontend
         env:
           VITE_POCKETBASE_URL: http://127.0.0.1:8090
-        run: pnpm install --frozen-lockfile && pnpm build
+        run: pnpm install --frozen-lockfile && pnpm lint && pnpm exec tsc --noEmit -p tsconfig.app.json && pnpm build
+      - name: Navegador — somente dados fictícios
+        run: |
+          npm install --prefix "$RUNNER_TEMP/apo-hml-browser" --ignore-scripts --no-audit --no-fund playwright@1.62.1
+          "$RUNNER_TEMP/apo-hml-browser/node_modules/.bin/playwright" install --with-deps chromium
+          pnpm exec vite preview --host 127.0.0.1 --port 4202 --strictPort &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:4202/ >/dev/null && break; sleep 1; done
+          APO_AUDIT_DEPS="$RUNNER_TEMP/apo-hml-browser" APO_AUDIT_URL=http://127.0.0.1:4202 node tests/browser-comercial-hml.mjs
