@@ -119,7 +119,7 @@ export function montarPdfRaioX(
   r: ResultadoPdf,
   medir: Medidor = medidorDoNavegador(),
   logo: LogoPdf | null = null,
-): Uint8Array {
+): Uint8Array<ArrayBuffer> {
   const links: { pagina: number; rect: number[]; uri: string }[] = []
   const paginas: string[][] = [[]]
   let y = ALTURA - MARGEM

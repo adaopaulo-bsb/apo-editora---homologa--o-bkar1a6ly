@@ -968,7 +968,7 @@ cronAdd('apoJobsProcessar', '*/1 * * * *', function () {
       atualizarPalavras(app, obraId, textoInfo.textoCompleto || '', job.id)
       // Métricas aproximadas da EXTRAÇÃO INTEGRAL; nunca do trecho enviado à IA.
       // Não guardar o conteúdo nem tentar novamente se a extração falhar.
-      if (textoInfo.textoCompleto && !textoInfo.erro) {
+      if (textoInfo.textoCompleto && textoInfo.textoCompleto.trim() && !textoInfo.erro) {
         try {
           var metricas = app.findRecordsByFilter(
             'metricas_obra',
@@ -982,9 +982,11 @@ cronAdd('apoJobsProcessar', '*/1 * * * *', function () {
             ? metricas[0]
             : new Record(app.findCollectionByNameOrId('metricas_obra'))
           var chars = textoInfo.textoCompleto.length
+          var palavras = contarPalavras(textoInfo.textoCompleto)
+          if (!palavras) throw new Error('texto sem palavras')
           metrica.set('obra_id', obraId)
           metrica.set('arquivo_id', textoInfo.arquivoId)
-          metrica.set('palavras', contarPalavras(textoInfo.textoCompleto))
+          metrica.set('palavras', palavras)
           metrica.set('caracteres_com_espacos', chars)
           metrica.set('laudas', Math.ceil(chars / 1800))
           // Páginas do livro dependem de projeto gráfico; o autor/editor as informa.

@@ -26,7 +26,7 @@ const OBJETIVOS = [
 const ESTAGIOS = ['Primeira versão', 'Já revisei sozinho(a)', 'Já passou por revisão profissional']
 
 const campo =
-  'w-full rounded-[4px_14px_4px_14px] border-[3px] border-[#141414] bg-white px-3 py-3 font-pop text-[17px] text-[#141414] outline-none transition-shadow focus:shadow-[4px_4px_0_#1E9BD7]'
+  'w-full rounded-[4px_14px_4px_14px] border-[3px] border-[#141414] bg-white px-3 py-3 font-pop text-[17px] text-[#141414] focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-[#141414] transition-shadow focus:shadow-[4px_4px_0_#141414]'
 
 function Campo({
   rotulo,
@@ -75,6 +75,8 @@ export default function RaioX() {
   const [passo, setPasso] = useState<Passo>(
     pb.authStore.isValid && pb.authStore.record?.verified ? 2 : 1,
   )
+  const etapaAtualRef = useRef<HTMLLIElement | null>(null)
+  const etapaAnteriorRef = useRef<Passo>(passo)
   const [erro, setErro] = useState('')
   const [enviando, setEnviando] = useState(false)
   // e-mail ainda não confirmado: o Raio-X só segue com e-mail verificado
@@ -105,13 +107,35 @@ export default function RaioX() {
   const [limite, setLimite] = useState(2)
   const [usados, setUsados] = useState(0)
   const [demorou, setDemorou] = useState(false)
+  const [filaIndisponivel, setFilaIndisponivel] = useState('')
   const espera = useRef<number | undefined>(undefined)
   const limiteAtingido = usados >= limite
+
+  // Quando um formulário é substituído, o foco acompanha a etapa corrente.
+  useEffect(() => {
+    if (etapaAnteriorRef.current === passo) return
+    etapaAnteriorRef.current = passo
+    etapaAtualRef.current?.focus()
+  }, [passo])
 
   useEffect(() => {
     if (passo !== 2 && passo !== 3) return
     let ativo = true
     void (async () => {
+      try {
+        const cota = await pb.send<{ limite: number; usadas: number }>(
+          '/backend/v1/raio-x/cota',
+          { method: 'GET', requestKey: null },
+        )
+        if (ativo) {
+          setLimite(cota.limite)
+          setUsados(cota.usadas)
+        }
+        return
+      } catch {
+        // Compatibilidade caso a rota ainda não esteja disponível; o gatilho
+        // continua sendo a autoridade e não inicia job quando a cota falha.
+      }
       try {
         const c = await pb
           .collection('config')
@@ -242,6 +266,8 @@ export default function RaioX() {
 
   async function enviar(e: FormEvent) {
     e.preventDefault()
+    if (limiteAtingido)
+      return setErro('O limite de Raio-X gratuitos foi alcançado. Fale com um editor.')
     if (!arquivo) return setErro('Escolha o arquivo do manuscrito.')
     if (arquivo.size === 0)
       return setErro(
@@ -271,6 +297,23 @@ export default function RaioX() {
       await pb.collection('arquivos').create(fd)
       setObraId(o.id)
       setPasso(4)
+      setFilaIndisponivel('')
+      try {
+        const cota = await pb.send<{ limite: number; usadas: number; situacao: string }>(
+          '/backend/v1/raio-x/cota',
+          { method: 'GET', query: { obra: o.id }, requestKey: null },
+        )
+        if (cota.situacao === 'limite' || cota.situacao === 'sem_job') {
+          setFilaIndisponivel(
+            cota.situacao === 'limite'
+              ? 'Seu manuscrito foi recebido, mas o limite de Raio-X gratuitos foi alcançado.'
+              : 'Seu manuscrito foi recebido, mas não foi possível confirmar a análise.',
+          )
+          return
+        }
+      } catch {
+        /* Versão anterior do backend ou indisponibilidade temporária: acompanhar. */
+      }
       acompanhar(o.id)
     } catch (err) {
       setErro(getErrorMessage(err))
@@ -282,7 +325,7 @@ export default function RaioX() {
   const etapas = ['Sua conta', 'Sua obra', 'Manuscrito', 'Raio-X']
 
   return (
-    <section className="bg-background py-12 font-pop text-[#141414]">
+    <section className="min-w-0 bg-background py-12 font-pop text-[#141414] [overflow-wrap:anywhere]">
       <div className="mx-auto max-w-2xl px-5">
         <Fita>Raio-X gratuito</Fita>
         <h1 className="mt-4 font-pop text-[38px] font-extrabold leading-[1.12] text-[#141414] [font-stretch:82%] md:text-5xl">
@@ -296,16 +339,24 @@ export default function RaioX() {
           fortes e ajustes. Depois, um editor da APO pode aprofundar.
         </p>
 
-        <ol className="mt-8 flex gap-2 font-pop text-[12px] sm:text-[13px]">
+        <ol className="mt-8 grid grid-cols-2 gap-2 font-pop text-[12px] sm:grid-cols-4 sm:text-[13px]">
           {etapas.map((r, i) => (
             <li
               key={r}
-              className={`flex-1 rounded-[4px] px-1.5 py-2 text-center leading-tight ${passo === i + 1 ? 'border-[3px] border-[#141414] bg-[#FFC727] font-extrabold text-[#141414] shadow-[3px_3px_0_#141414]' : passo > i + 1 ? 'border-[3px] border-[#141414] bg-[#1FA463] font-bold text-[#141414]' : 'border-[3px] border-dashed border-[#141414]/40 font-semibold text-muted-foreground'}`}
+              aria-current={passo === i + 1 ? 'step' : undefined}
+              ref={passo === i + 1 ? etapaAtualRef : undefined}
+              tabIndex={passo === i + 1 ? -1 : undefined}
+              className={`min-w-0 rounded-[4px] px-1.5 py-2 text-center leading-tight focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-[#141414] ${passo === i + 1 ? 'border-[3px] border-[#141414] bg-[#FFC727] font-extrabold text-[#141414] shadow-[3px_3px_0_#141414]' : passo > i + 1 ? 'border-[3px] border-[#141414] bg-[#1FA463] font-bold text-[#141414]' : 'border-[3px] border-dashed border-[#141414]/40 font-semibold text-muted-foreground'}`}
             >
               {i + 1}. {r}
             </li>
           ))}
         </ol>
+
+        <p className="sr-only" role="status">
+          Etapa {passo} de {etapas.length}: {etapas[passo - 1]}
+          {aguardandoEmail && passo === 1 ? '. Confirme o seu e-mail.' : ''}
+        </p>
 
         {erro && (
           <p
@@ -330,7 +381,7 @@ export default function RaioX() {
                 type="button"
                 onClick={jaConfirmei}
                 disabled={enviando}
-                className="botao-pop inline-flex min-h-[56px] items-center gap-3 rounded-[6px_28px_6px_28px] border-[3px] border-[#141414] bg-[#FFC727] px-6 font-pop text-lg font-extrabold text-[#141414] shadow-[6px_6px_0_#141414] disabled:opacity-60"
+                className="botao-pop inline-flex min-h-[56px] max-w-full items-center gap-3 rounded-[6px_28px_6px_28px] border-[3px] border-[#141414] bg-[#FFC727] px-6 font-pop text-lg font-extrabold text-[#141414] shadow-[6px_6px_0_#141414] disabled:opacity-60"
               >
                 {enviando ? 'Verificando…' : 'Já confirmei'}
                 <Seta />
@@ -354,6 +405,7 @@ export default function RaioX() {
                   className={campo}
                   required
                   minLength={2}
+                  autoComplete="name"
                   value={nome}
                   onChange={(e) => setNome(e.target.value)}
                 />
@@ -364,6 +416,7 @@ export default function RaioX() {
                 className={campo}
                 type="email"
                 required
+                autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
@@ -374,13 +427,14 @@ export default function RaioX() {
                 type="password"
                 required
                 minLength={8}
+                autoComplete={modoEntrar ? 'current-password' : 'new-password'}
                 value={senha}
                 onChange={(e) => setSenha(e.target.value)}
               />
             </Campo>
             <button
               disabled={enviando}
-              className="botao-pop inline-flex min-h-[56px] items-center gap-3 rounded-[6px_28px_6px_28px] border-[3px] border-[#141414] bg-[#FFC727] px-6 font-pop text-lg font-extrabold text-[#141414] shadow-[6px_6px_0_#141414] disabled:opacity-60"
+              className="botao-pop inline-flex min-h-[56px] max-w-full items-center gap-3 rounded-[6px_28px_6px_28px] border-[3px] border-[#141414] bg-[#FFC727] px-6 font-pop text-lg font-extrabold text-[#141414] shadow-[6px_6px_0_#141414] disabled:opacity-60"
             >
               {enviando ? 'Aguarde…' : modoEntrar ? 'Entrar' : 'Criar conta e continuar'}
               <Seta />
@@ -407,7 +461,7 @@ export default function RaioX() {
             <FalarComEditor>
               <button
                 type="button"
-                className="mt-5 botao-pop inline-flex min-h-[56px] items-center gap-3 rounded-[6px_28px_6px_28px] border-[3px] border-[#141414] bg-[#FFC727] px-6 font-pop text-lg font-extrabold text-[#141414] shadow-[6px_6px_0_#141414] disabled:opacity-60"
+                className="mt-5 botao-pop inline-flex min-h-[56px] max-w-full items-center gap-3 rounded-[6px_28px_6px_28px] border-[3px] border-[#141414] bg-[#FFC727] px-6 font-pop text-lg font-extrabold text-[#141414] shadow-[6px_6px_0_#141414] disabled:opacity-60"
               >
                 Falar com um editor
                 <Seta />
@@ -471,7 +525,7 @@ export default function RaioX() {
                 onChange={(e) => setPublico(e.target.value)}
               />
             </Campo>
-            <button className="botao-pop inline-flex min-h-[56px] items-center gap-3 rounded-[6px_28px_6px_28px] border-[3px] border-[#141414] bg-[#FFC727] px-6 font-pop text-lg font-extrabold text-[#141414] shadow-[6px_6px_0_#141414] disabled:opacity-60">
+            <button className="botao-pop inline-flex min-h-[56px] max-w-full items-center gap-3 rounded-[6px_28px_6px_28px] border-[3px] border-[#141414] bg-[#FFC727] px-6 font-pop text-lg font-extrabold text-[#141414] shadow-[6px_6px_0_#141414] disabled:opacity-60">
               Continuar
               <Seta />
             </button>
@@ -499,13 +553,13 @@ export default function RaioX() {
                 onChange={(e) => setAceite(e.target.checked)}
               />
               <span>
-                Autorizo o uso do manuscrito para gerar a análise prévia. O texto é privado: só eu e
-                os editores da APO temos acesso.
+                Autorizo o uso do manuscrito para gerar a análise prévia. A obra não será publicada
+                por este envio. Neste ambiente de homologação, a análise de IA é simulada.
               </span>
             </label>
             <button
               disabled={enviando}
-              className="botao-pop inline-flex min-h-[56px] items-center gap-3 rounded-[6px_28px_6px_28px] border-[3px] border-[#141414] bg-[#FFC727] px-6 font-pop text-lg font-extrabold text-[#141414] shadow-[6px_6px_0_#141414] disabled:opacity-60"
+              className="botao-pop inline-flex min-h-[56px] max-w-full items-center gap-3 rounded-[6px_28px_6px_28px] border-[3px] border-[#141414] bg-[#FFC727] px-6 font-pop text-lg font-extrabold text-[#141414] shadow-[6px_6px_0_#141414] disabled:opacity-60"
             >
               {enviando ? 'Enviando…' : 'Enviar e gerar o Raio-X'}
               <Seta />
@@ -528,14 +582,15 @@ export default function RaioX() {
                   Recebemos a sua obra
                 </h2>
                 <p className="mt-2 text-[17px] leading-relaxed text-muted-foreground">
-                  O Raio-X está sendo preparado. Esta página se atualiza sozinha quando ele ficar
-                  pronto.
+                  {filaIndisponivel ||
+                    'O Raio-X está sendo preparado. Esta página se atualiza sozinha quando ele ficar pronto.'}
                 </p>
-                {demorou && (
+                {(demorou || filaIndisponivel) && (
                   <div className="mt-4">
                     <p className="text-base leading-relaxed text-muted-foreground">
-                      A análise está demorando mais que o normal. Se não aparecer em alguns minutos,
-                      fale com um editor.
+                      {filaIndisponivel
+                        ? 'Consulte a obra em Minha área ou fale com um editor; não é preciso reenviar o manuscrito.'
+                        : 'A análise está demorando mais que o normal. Se não aparecer em alguns minutos, fale com um editor.'}
                     </p>
                     <FalarComEditor>
                       <button
@@ -626,7 +681,7 @@ export default function RaioX() {
                     <FalarComEditor>
                       <button
                         type="button"
-                        className="mt-3 botao-pop inline-flex min-h-[56px] items-center gap-3 rounded-[6px_28px_6px_28px] border-[3px] border-[#141414] bg-[#FFC727] px-6 font-pop text-lg font-extrabold text-[#141414] shadow-[6px_6px_0_#141414] disabled:opacity-60"
+                        className="mt-3 botao-pop inline-flex min-h-[56px] max-w-full items-center gap-3 rounded-[6px_28px_6px_28px] border-[3px] border-[#141414] bg-[#FFC727] px-6 font-pop text-lg font-extrabold text-[#141414] shadow-[6px_6px_0_#141414] disabled:opacity-60"
                       >
                         Falar com um editor
                         <Seta />
